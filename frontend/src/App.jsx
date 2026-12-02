@@ -3,31 +3,116 @@ import './App.css'
 import JoinMeet from './components/joinMeet'
 import Meet from './components/meet'
 import FullSchedule from './components/fullSchedule'
+import ParticipantSchedule from './components/participantSchedule'
 import meetData from './data/meetData'
 import Header from './components/eventHeader.jsx'
+import {
+  getEventsByMeet,
+  getMeetByCode,
+  getParticipantsByMeet,
+  getRegistrationsByMeet,
+} from './api/meetApi'
 
 const ACTIVE_MEET_STORAGE_KEY = 'event-software.active-meet'
 
-function App() {
-  const [activeMeet, setActiveMeet] = useState(() => {
-    const savedCode = localStorage.getItem(ACTIVE_MEET_STORAGE_KEY)
+function combineMeetData(
+  apiMeet,
+  apiEvents,
+  apiParticipants,
+  apiRegistrations
+) {
+  return {
+    ...meetData,
+    activities: apiEvents.map((event) => ({
+      id: event.id,
+      name: event.name,
+      startTime: event.startTime,
+      endTime: event.endTime,
+      location: event.location,
+    })),
+    participants: apiParticipants.map((participant) => ({
+      id: participant.id,
+      name: participant.name,
+      team: participant.team ?? '',
+    })),
+    entries: apiRegistrations.map((registration) => ({
+      participantId: registration.participantId,
+      activityId: registration.eventId,
+    })),
+    meet: {
+      id: apiMeet.id,
+      code: apiMeet.meetCode,
+      name: apiMeet.name,
+      date: apiMeet.startDate,
+      venue: apiMeet.location,
+      endDate: apiMeet.endDate,
+      timeZoneId: apiMeet.timeZoneId,
+    },
+  }
+}
 
-    // Remember the meet, but always load its current mock data.
-    return savedCode === meetData.meet.code ? meetData : null
-  })
+async function loadMeetData(apiMeet) {
+  const [events, participants, registrations] = await Promise.all([
+    getEventsByMeet(apiMeet.id),
+    getParticipantsByMeet(apiMeet.id),
+    getRegistrationsByMeet(apiMeet.id),
+  ])
+
+  return combineMeetData(
+    apiMeet,
+    events,
+    participants,
+    registrations
+  )
+}
+
+function App() {
+  const [activeMeet, setActiveMeet] = useState(null)
   const [activeView, setActiveView] = useState('meet')
+  const [followedParticipantIds, setFollowedParticipantIds] = useState([])
+  const [selectedParticipantId, setSelectedParticipantId] = useState(null)
   const [error, setError] = useState('');
+  const [restoringMeet, setRestoringMeet] = useState(() =>
+    Boolean(localStorage.getItem(ACTIVE_MEET_STORAGE_KEY))
+  )
 
   useEffect(() => {
+    const savedCode = localStorage.getItem(ACTIVE_MEET_STORAGE_KEY)
+
+    if (!savedCode) {
+      return
+    }
+
+    getMeetByCode(savedCode)
+      .then((savedMeet) => {
+        if (savedMeet) {
+          return loadMeetData(savedMeet).then(setActiveMeet)
+        } else {
+          localStorage.removeItem(ACTIVE_MEET_STORAGE_KEY)
+        }
+      })
+      .catch((requestError) => {
+        setError(requestError.message)
+      })
+      .finally(() => {
+        setRestoringMeet(false)
+      })
+  }, [])
+
+  useEffect(() => {
+    if (restoringMeet) {
+      return
+    }
+
     if (activeMeet === null) {
       localStorage.removeItem(ACTIVE_MEET_STORAGE_KEY)
       return
     }
 
     localStorage.setItem(ACTIVE_MEET_STORAGE_KEY, activeMeet.meet.code)
-  }, [activeMeet])
+  }, [activeMeet, restoringMeet])
 
-  function handleJoin(submittedCode) {
+  async function handleJoin(submittedCode) {
     const normalizedCode = submittedCode.trim()
     setError('')
 
@@ -36,18 +121,38 @@ function App() {
       return
     }
 
-    if (normalizedCode !== meetData.meet.code) {
-      setError('No meet found with that code.')
-      return
-    }
+    try {
+      const apiMeet = await getMeetByCode(normalizedCode)
 
-    setActiveMeet(meetData)
-    setActiveView('meet')
+      if (!apiMeet) {
+        setError('No meet found with that code.')
+        return
+      }
+
+      const loadedMeet = await loadMeetData(apiMeet)
+      setActiveMeet(loadedMeet)
+      setFollowedParticipantIds([])
+      setSelectedParticipantId(null)
+      setActiveView('meet')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
   }
 
   function handleLeaveMeet(){
     setActiveMeet(null)
+    setFollowedParticipantIds([])
+    setSelectedParticipantId(null)
     setActiveView('meet')
+  }
+
+  function handleViewParticipant(participantId) {
+    setSelectedParticipantId(participantId)
+    setActiveView('participantSchedule')
+  }
+
+  if (restoringMeet) {
+    return <p>Loading meet...</p>
   }
 
   return (
@@ -61,13 +166,39 @@ function App() {
       ) : activeView === 'fullSchedule' ? (
         <FullSchedule
           meet={activeMeet}
-          onBack={() => setActiveView('meet')}
+          onViewDashboard={() => setActiveView('meet')}
+          onViewMySchedule={() => setActiveView('mySchedule')}
+          onViewFullSchedule={() => setActiveView('fullSchedule')}
+          onViewParticipant={handleViewParticipant}
+        />
+      ) : activeView === 'mySchedule' ? (
+        <FullSchedule
+          meet={activeMeet}
+          followedParticipantIds={followedParticipantIds}
+          onlyFollowed
+          onViewDashboard={() => setActiveView('meet')}
+          onViewMySchedule={() => setActiveView('mySchedule')}
+          onViewFullSchedule={() => setActiveView('fullSchedule')}
+          onViewParticipant={handleViewParticipant}
+        />
+      ) : activeView === 'participantSchedule' ? (
+        <ParticipantSchedule
+          meet={activeMeet}
+          participantId={selectedParticipantId}
+          onViewDashboard={() => setActiveView('meet')}
+          onViewMySchedule={() => setActiveView('mySchedule')}
+          onViewFullSchedule={() => setActiveView('fullSchedule')}
         />
       ) : (
         <Meet
           meet={activeMeet}
+          followedParticipantIds={followedParticipantIds}
+          onFollowedParticipantIdsChange={setFollowedParticipantIds}
+          onViewDashboard={() => setActiveView('meet')}
           onLeave={handleLeaveMeet}
           onViewFullSchedule={() => setActiveView('fullSchedule')}
+          onViewMySchedule={() => setActiveView('mySchedule')}
+          onViewParticipant={handleViewParticipant}
         />
       )}
     </div>

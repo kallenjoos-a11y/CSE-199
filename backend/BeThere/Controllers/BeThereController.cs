@@ -34,6 +34,19 @@ public class BeThereController : ControllerBase
         return meet;
     }
 
+    [HttpGet("code/{meetCode}")]
+    public ActionResult<Meet> GetMeetByCode(string meetCode)
+    {
+        Meet? meet = _meetService.GetMeetByCode(meetCode);
+
+        if (meet == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(meet);
+    }
+
     [HttpPost]
     public ActionResult<Meet> CreateMeet([FromBody] CreateMeetDto dto)
     {

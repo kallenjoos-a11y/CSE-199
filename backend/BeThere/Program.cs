@@ -14,11 +14,23 @@ builder.Services.AddDbContext<MeetDbContext>(options =>
         builder.Configuration.GetConnectionString("MeetDatabase")));
 
 builder.Services.AddScoped<MeetService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<ParticipantService>();
+builder.Services.AddScoped<RegistrationService>();
 
 builder.Services.AddSingleton<MeetCodeGenerator>();
 
 var app = builder.Build();
 
 app.MapControllers();
+
+if (app.Environment.IsDevelopment())
+{
+    using IServiceScope scope = app.Services.CreateScope();
+    MeetDbContext context = scope.ServiceProvider
+        .GetRequiredService<MeetDbContext>();
+
+    DevelopmentDataSeeder.Seed(context);
+}
 
 app.Run();

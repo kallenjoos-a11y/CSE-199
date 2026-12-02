@@ -10,22 +10,22 @@ const meetData = {
   participants: [
     {
       id: 'participant-001',
-      name: 'Avery Smith',
+      name: 'Mock Molly',
       team: 'Lincoln HS'
     },
     {
       id: 'participant-002',
-      name: 'Jordan Lee',
+      name: 'Test Tom',
       team: 'Central HS'
     },
     {
       id: 'participant-003',
-      name: 'Morgan Davis',
+      name: 'Example Emma',
       team: 'Westview HS'
     },
     {
       id: 'participant-004',
-      name: 'Taylor Brown',
+      name: 'Sample Sam',
       team: 'Lincoln HS'
     }
   ],

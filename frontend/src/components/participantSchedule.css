@@ -1,0 +1,24 @@
+.participant-schedule > p {
+  color: var(--color-muted);
+}
+
+.participant-schedule__eyebrow {
+  color: var(--color-coral) !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.participant-name-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-focus);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.participant-name-button:hover {
+  color: var(--color-navy-dark);
+}

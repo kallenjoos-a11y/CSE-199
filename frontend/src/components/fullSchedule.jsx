@@ -1,4 +1,15 @@
-function FullSchedule({ meet, onBack }) {
+import ViewerHeader from './viewerHeader'
+
+function FullSchedule({
+  meet,
+  followedParticipantIds = [],
+  onlyFollowed = false,
+  onViewParticipant,
+  onViewDashboard,
+  onViewMySchedule,
+  onViewFullSchedule,
+}) {
+  const followedIds = new Set(followedParticipantIds)
   const participantsById = new Map(
     meet.participants.map((participant) => [participant.id, participant])
   )
@@ -6,7 +17,15 @@ function FullSchedule({ meet, onBack }) {
   const activities = [...meet.activities].sort(
     (firstActivity, secondActivity) =>
       new Date(firstActivity.startTime) - new Date(secondActivity.startTime)
-  )
+  ).filter((activity) => {
+    if (!onlyFollowed) {
+      return true
+    }
+
+    return meet.entries.some((entry) =>
+      entry.activityId === activity.id && followedIds.has(entry.participantId)
+    )
+  })
 
   function formatActivityTime(startTime) {
     return new Intl.DateTimeFormat('en-US', {
@@ -16,14 +35,34 @@ function FullSchedule({ meet, onBack }) {
   }
 
   return (
-    <section id="center" className="full-schedule">
-      <h1>{meet.meet.name}</h1>
-      <p>{meet.meet.venue}</p>
+    <section className="viewer-screen full-schedule">
+      <ViewerHeader
+        meet={meet}
+        activeView={onlyFollowed ? 'mySchedule' : 'fullSchedule'}
+        onViewDashboard={onViewDashboard}
+        onViewMySchedule={onViewMySchedule}
+        onViewFullSchedule={onViewFullSchedule}
+      />
+
+      <div className="viewer-screen__content">
+        <h2>{onlyFollowed ? 'My Schedule' : 'Full Schedule'}</h2>
+        <p>{meet.meet.venue}</p>
+
+      {onlyFollowed && followedIds.size === 0 && (
+        <p>Select at least one participant to see their schedule.</p>
+      )}
+
+      {onlyFollowed && followedIds.size > 0 && activities.length === 0 && (
+        <p>Your followed participants have no scheduled events.</p>
+      )}
 
       <div className="schedule-list">
         {activities.map((activity) => {
           const participantsInActivity = meet.entries
-            .filter((entry) => entry.activityId === activity.id)
+            .filter((entry) =>
+              entry.activityId === activity.id &&
+              (!onlyFollowed || followedIds.has(entry.participantId))
+            )
             .map((entry) => participantsById.get(entry.participantId))
             .filter(Boolean)
 
@@ -37,7 +76,14 @@ function FullSchedule({ meet, onBack }) {
               <ul>
                 {participantsInActivity.map((participant) => (
                   <li key={participant.id}>
-                    {participant.name} — {participant.team}
+                    <button
+                      type="button"
+                      className="participant-name-button"
+                      onClick={() => onViewParticipant(participant.id)}
+                    >
+                      {participant.name}
+                    </button>
+                    {' — '}{participant.team || 'Team not listed'}
                   </li>
                 ))}
               </ul>
@@ -46,9 +92,7 @@ function FullSchedule({ meet, onBack }) {
         })}
       </div>
 
-      <button type="button" onClick={onBack}>
-        Back to meet
-      </button>
+      </div>
     </section>
   )
 }

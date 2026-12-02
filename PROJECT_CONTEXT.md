@@ -1,21 +1,69 @@
 # Event Software — Project Context
 
-**Last Updated:** November 16, 2026
+**Last Updated:** December 2, 2026
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
 
-**Current milestone — Approved October 21, 2026 (revised):** Apply the approved BeThere design to the viewer interface, then make participant names clickable to open individual schedules. Continue using mock data.
+**Current milestone — Approved December 2, 2026:** Keep the frontend schedule connected to persisted Meet, Event, Participant, and Registration data. Participant following and personalized schedules remain the next viewer feature.
 
-**Next action:** Propose the first responsive viewer UI change for approval: the BeThere header, event banner, and desktop/mobile navigation using the approved navy/coral styling. Explain component responsibilities before implementing.
+**Next action — Approved December 2, 2026:** Refine the viewer UX so My People contains only followed participants, users can find people from the dashboard through an expandable participant picker, and every viewer screen shares the dashboard's layout and navigation. The local Development database contains five seeded meets with ten events, four participants, and registrations each.
 
 **Deferred:** Image/PDF import, AI extraction, and organizer tools. Revisit these after the viewer experience; there is no active import milestone.
 
-**Last completed — October 16, 2026:** Mock meet lookup with code `5555`, meet details, Full Schedule / Back to meet navigation, refresh restoration, and Leave meet. Empty and unknown codes show errors. Build, lint, and the main browser flows passed then; these are historical checks, not a new test run.
+**Last completed — December 2, 2026:** Replaced the basic meet overview with a responsive dashboard containing the meet header, top schedule controls, My People panel, and personalized upcoming schedule. The connected Participant and Registration APIs, session-only following state, My Schedule view, and individual participant schedules remain in place. Authentication remains intentionally deferred.
 
-**Current implementation:** React + JavaScript + Vite + plain CSS. `src/data/meetData.js` supplies `{ meet, participants, activities, entries }`. `App.jsx` loads that dataset into React state and stores only the joined code under `event-software.active-meet` in browser localStorage. No imported-meet persistence or AI extraction exists yet. A separate .NET project exists at `../backend/BeThere`; the frontend currently uses mock data instead of fetching from it.
+**Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, restores the meet through the API, loads all persisted schedule data, and holds session-only followed participant IDs. The dashboard displays participant follow/unfollow controls and a responsive people-left/schedule-right layout; My Schedule filters events through real registrations, and participant names open individual schedules. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Authentication, organizer accounts, and imported schedules are not yet implemented.
 
 **Working agreement:** Propose a manageable change, let the user approve or modify it, then implement, explain, and verify it. Ask before major architectural changes. Keep this status and the roadmap current as milestones are completed.
+
+## Approved Next Viewer UX Plan
+
+**Status: Implemented December 2, 2026**
+
+The next viewer milestone is a UX refinement pass based on the dashboard layout. It does not require new backend endpoints.
+
+### My People behavior
+
+- My People displays only participants the spectator is currently following.
+- When no one is followed, My People shows an empty state and a way to find participants.
+- When people are followed, My People includes an Add People action.
+- Clicking a followed participant opens that participant's individual schedule.
+- Unfollowing a participant is available directly from My People.
+
+### Expandable participant picker
+
+- Find People / Add People opens an expandable panel on the dashboard.
+- The panel lists all participants in the meet, not only followed participants.
+- Each participant shows whether they are currently followed.
+- The spectator can follow or unfollow people without leaving the dashboard.
+- Closing the panel preserves the current follow selections.
+- Participant search may be added within this panel if the list becomes large.
+
+### Dashboard schedule behavior
+
+- The personalized Upcoming Schedule remains based on followed participants and registrations.
+- When no one is followed, the schedule shows a Find People action that opens the participant picker.
+- Followed participant names or cards provide a direct path to individual schedules.
+
+### Shared viewer layout
+
+The dashboard's visual structure becomes the shared shell for the viewer screens:
+
+- Consistent meet header with code, date, and location.
+- Consistent top navigation for My Schedule and Full Schedule.
+- Consistent page width, spacing, cards, buttons, and empty states.
+- Clear active-view indication.
+- Top navigation is the primary navigation for Full Schedule, My Schedule, and individual participant schedules; redundant bottom back buttons are intentionally omitted.
+- Desktop keeps My People on the left and the schedule on the right; mobile stacks the sections while preserving the primary navigation.
+
+### Implementation sequence
+
+1. Change My People to render followed participants only. **Completed in Phase A.**
+2. Add the expandable participant picker and Find People / Add People actions. **Completed.**
+3. Make dashboard participant cards open individual schedules. **Completed.**
+4. Apply the shared dashboard shell to Full Schedule, My Schedule, and individual participant schedules. **Completed.**
+5. Verify empty states, follow/unfollow behavior, navigation, and desktop/mobile layouts. **Build and lint completed; browser visual review remains a manual follow-up.**
 
 ## Approved Visual Direction
 
@@ -127,7 +175,7 @@ The parent selects both athletes from the participant list. The app then creates
 - **Application type:** Web app first, rather than a native mobile app.
 - **Frontend:** React.
 - **Language:** JavaScript.
-- **Data/backend platform:** Use the existing ASP.NET Core/.NET API as the backend, with real persistent storage planned. The persistence provider remains undecided. Continue using mock data during the current viewer milestone.
+- **Data/backend platform:** Use the existing ASP.NET Core/.NET API as the backend. SQLite is the current local development database; PostgreSQL remains the likely future hosted production database. The React frontend communicates with the database only through the .NET API.
 - **System shape:** Frontend connected to data through an appropriate backend/API boundary.
 - **Version control:** Git and GitHub.
 - **Development priority:** Apply the approved viewer design, then add clickable participant schedules using mock data. Preserve the existing join/navigation flow.
@@ -140,9 +188,9 @@ The parent selects both athletes from the participant list. The app then creates
 - Working across the frontend, API/data boundary, and database creates meaningful full-stack learning and portfolio experience.
 - Git and GitHub build professional version-control habits and preserve the project's history.
 
-### Important implementation detail — Open
+### Important implementation detail — Meet, Event, Participant, and Registration connected
 
-The current frontend reads local mock data. The existing .NET API at `../backend/BeThere` is now the chosen backend direction, but it is not yet integrated with the frontend and does not yet provide the planned persistent event data. Backend integration is not required for the current viewer milestone. The persistence provider, database schema, API contract, and deployment approach remain open and must be agreed on before backend implementation. If AI importing is resumed later, use the backend for server-side AI access and storage with user approval. AI credentials must stay on the server. No provider or model has been selected. Architecture should evolve from demonstrated needs and the 24–36 hour limit; avoid adding layers solely because a larger production system might eventually need them.
+The frontend now uses the .NET API for meet lookup and loads persisted events, participants, and registrations for the active meet. Participant following and personalized schedules remain frontend features to implement. If AI importing is resumed later, use the backend for server-side AI access and storage with user approval. AI credentials must stay on the server. Architecture should evolve from demonstrated needs and the 24–36 hour limit; avoid adding layers solely because a larger production system might eventually need them.
 
 **Development launcher robustness — Proposed / Future:** If it remains relevant, make `scripts/start-dev.sh` resolve the repository root from the script's own location so it can be launched from outside the repository root. This is a development-tooling improvement, not part of the current viewer milestone.
 
@@ -150,7 +198,7 @@ The current frontend reads local mock data. The existing .NET API at `../backend
 
 ## 6. Preliminary Architecture
 
-**Status: Proposed; backend direction decided, persistence details not finalized**
+**Status: Proposed; Meet, Event, Participant, and Registration implemented**
 
 The current conceptual architecture is:
 
@@ -161,7 +209,7 @@ React Web Frontend
 ASP.NET Core/.NET API
         |
         v
-Persistent storage provider (not yet selected)
+SQLite locally; PostgreSQL likely for hosted production
         |
         +-- Events / Meets
         +-- Participants
@@ -179,19 +227,38 @@ The .NET API is the chosen backend boundary. Authentication, authorization, secu
 
 The first implementation will use a small normalized data model that supports the spectator experience while remaining expandable.
 
-### Meet
+### Meet — Implemented
 
 A meet is the overall scheduled event.
 
-Likely fields:
+Current fields:
 
 - `id`
-- `code`
+- `meet_code`
 - `name`
-- `date`
-- `venue`
+- `location`
+- `start_date`
+- `end_date`
+- `time_zone_id`
 
-### Participant
+The backend also stores a unique four-character `meet_code`, generated by the server. The public lookup endpoint is `GET /bt/meet/code/{meetCode}`; the primary-key lookup remains `GET /bt/meet/{meetId}`.
+
+### Event — Implemented in backend; frontend connection next
+
+An event is one scheduled competition or activity belonging to a meet. The current frontend mock calls these `activities`; the backend uses `Event` to match the domain language being used in the design work.
+
+Initial fields and decisions:
+
+- `id` — primary key.
+- `meet_id` — required foreign key to `Meet`.
+- `name` — required display name with a reasonable maximum length.
+- `start_time` — required `DateTimeOffset` value.
+- `end_time` — optional `DateTimeOffset` value.
+- `location` — required text value with a reasonable maximum length.
+
+An event name is not unique within a meet because future schedules may contain repeated names for heats or divisions. When `end_time` is present, it must be after `start_time`.
+
+### Participant — Implemented in backend; frontend connection next
 
 A participant is an individual athlete competing in the meet.
 
@@ -202,28 +269,13 @@ Likely fields:
 - `name`
 - `team`
 
-### Activity
+The backend provides meet-scoped Participant CRUD routes. `team` is optional, participant names are not unique, and authorization is intentionally deferred during development.
 
-An activity is one scheduled individual event, such as the 100m Dash or Long Jump.
+### Registration — Implemented in backend; frontend connection next
 
-Likely fields:
+A registration will eventually connect a meet-scoped participant to an event. The first registration version supports individuals only. A participant may register for multiple events, an event may have multiple participants, and the combination of participant and event must be unique.
 
-- `id`
-- `meet_id`
-- `name`
-- `start_time`
-- `location`
-
-The initial version will use one start time and one text location for each activity.
-
-### Entry
-
-An entry connects a participant to an activity.
-
-Likely fields:
-
-- `participant_id`
-- `activity_id`
+The backend provides meet-scoped registration list, create, retrieve, and delete routes. Registration updates are represented by deleting the old relationship and creating a new one. The database enforces uniqueness on `(participant_id, event_id)`.
 
 This relationship supports the core use case:
 
@@ -232,7 +284,7 @@ This relationship supports the core use case:
 - A spectator may follow multiple participants.
 - The application can filter activities through participant entries.
 
-The initial implementation will support individual events only. Relay teams, heats, flights, lanes, results, and live status information are future extensions.
+The initial event implementation should use one start time and one text location per event. Relay teams, heats, flights, lanes, results, and live status information are future extensions.
 
 ### Spectator selections / following
 
@@ -265,23 +317,15 @@ Extract meet details, activity names, times, and locations; include participants
 
 ## 9. Development Seed Data
 
-**Status: Implemented for the mock prototype**
+**Status: Implemented for the development prototype**
 
-`src/data/meetData.js` contains the Fall Invitational (code `5555`), four participants, five activities, and their entries. The current frontend uses this file directly.
+`frontend/src/data/meetData.js` remains as historical mock data, but the current frontend uses the .NET API for meet identity, events, participants, and registrations. Persisted registrations now display participants under their events.
 
-Before connecting the application to the .NET API and persistent storage, the project will use a JavaScript seed data file containing one realistic mock event.
+The Development-only backend seeder creates five additional meets with ten events, four participants, and registrations each. It is repeatable and preserves existing records.
 
-The seed data should use the same conceptual structure as the planned database:
+The remaining JavaScript mock data is retained for reference. The viewer features not yet implemented are:
 
-- One meet
-- Multiple individual participants
-- Multiple activities
-- Participant-to-activity entries
-- Activity start times and locations
-
-The seed file will allow the React application to demonstrate the full spectator flow without requiring database setup immediately.
-
-The seed data should be structured so that it can later be replaced by .NET API responses without requiring major changes to the schedule components.
+- Followed-participant state and personalized schedules
 
 ## 10. CSE 199 Scope and Constraints
 
@@ -302,7 +346,7 @@ Scope principles:
 
 ## 11. Development Roadmap
 
-**Priority approved October 21, 2026 (revised):** Focus on the viewer. Apply the approved design first, then make participant names clickable to view their schedules. Continue with mock data. Propose each manageable implementation change for user approval.
+**Priority approved November 30, 2026:** Keep the viewer schedule connected to persisted Meet and Event data, then connect participants and registrations so the personalized schedule can use real relationships. Propose each manageable implementation change for user approval.
 
 ### Completed foundation
 
@@ -310,11 +354,13 @@ Scope principles:
 - [x] Join mock meet `5555`, show details and the chronological full schedule, return, and leave.
 - [x] Remember only the joined meet code and resolve it against current mock data on refresh.
 - [x] Check empty/invalid codes, navigation, refresh, and leaving; build and lint passed October 16.
+- [x] Connect meet lookup and the full schedule to the ASP.NET Core API; Development data supplies five seeded meets with ten events each.
+- [x] Add Participant and Registration backend slices, including Development seed data and database constraints.
 
 ### Active viewer checklist
 
 - [ ] **1. Responsive visual frame:** BeThere header, event banner, navy/coral styling, desktop navigation, and mobile My People / Full Schedule tabs.
-- [ ] **2. Dashboard appearance:** My People on the left, combined upcoming events on the right, coordinated participant avatars, and consistent reusable schedule cards. Use mock participants while interactive following is still pending.
+- [ ] **2. Dashboard appearance:** My People on the left, combined upcoming events on the right, coordinated participant avatars, and consistent reusable schedule cards. Use persisted participants while interactive following is still pending.
 - [ ] **3. Clickable participant names:** Open the selected person's schedule, showing name, team, activity times, locations, a clear way back, and an empty state when they have no activities. Derive the schedule from existing entries rather than copying schedule data.
 - [ ] **4. Search and following:** Add participant search and follow/unfollow; update the combined schedule based on selected participant IDs.
 - [ ] **5. Sharing and themes:** Add visual individual/group sharing UI and organizer branding customization after the core viewer screens. Functional cross-device links are outside the current MVP; organizer management remains deferred.
@@ -326,7 +372,7 @@ Scope principles:
 - Real AI extraction, provider selection, and persisted imported meets.
 - Webpage/CSV imports and broader organizer tools.
 - Delay recalculation, AI interpretation of updates, notifications, and results.
-- Backend integration and real persistence remain after the current mock-data viewer milestone. The .NET API direction is decided; the persistence provider, schema, and API contract remain open.
+- Add participant following and personalized schedules using the connected Participant and Registration data. Organizer tools and import features remain deferred.
 
 ## 12. Learning and Portfolio Goals
 

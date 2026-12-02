@@ -25,6 +25,14 @@ public class MeetService
         return _context.Meets.Find(meetId);
     }
 
+    public Meet? GetMeetByCode(string meetCode)
+    {
+        string normalizedCode = meetCode.Trim().ToUpperInvariant();
+
+        return _context.Meets
+            .SingleOrDefault(meet => meet.MeetCode == normalizedCode);
+    }
+
     public Meet CreateMeet(Meet meet)
     {
         string meetCode;

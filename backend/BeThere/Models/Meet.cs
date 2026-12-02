@@ -1,6 +1,5 @@
 namespace MeetM.Models;
 using System.ComponentModel.DataAnnotations;
-using MeetCG.Services;
 
 public class Meet : IValidatableObject
 {
@@ -18,6 +17,10 @@ public class Meet : IValidatableObject
     [StringLength(100)]
     public string TimeZoneId { get; set; } = string.Empty;
     public string MeetCode { get; set; } = string.Empty;
+
+    public List<Event> Events { get; set; } = new();
+
+    public List<Participant> Participants { get; set; } = new();
 
     public IEnumerable<ValidationResult> Validate(
         ValidationContext validationContext)
