@@ -1,0 +1,36 @@
+using MeetCG.Services;
+using MeetDb.Data;
+using MeetS.Services;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+
+//TODO change from in memory database to sqlLite
+
+builder.Services.AddDbContext<MeetDbContext>(options => 
+    options.UseSqlite(
+        builder.Configuration.GetConnectionString("MeetDatabase")));
+
+builder.Services.AddScoped<MeetService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<ParticipantService>();
+builder.Services.AddScoped<RegistrationService>();
+
+builder.Services.AddSingleton<MeetCodeGenerator>();
+
+var app = builder.Build();
+
+app.MapControllers();
+
+if (app.Environment.IsDevelopment())
+{
+    using IServiceScope scope = app.Services.CreateScope();
+    MeetDbContext context = scope.ServiceProvider
+        .GetRequiredService<MeetDbContext>();
+
+    DevelopmentDataSeeder.Seed(context);
+}
+
+app.Run();

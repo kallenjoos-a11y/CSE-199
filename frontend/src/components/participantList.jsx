@@ -1,0 +1,62 @@
+import './participantList.css'
+
+function ParticipantList({
+  participants,
+  followedParticipantIds,
+  onToggleParticipant,
+  onViewParticipant,
+  emptyMessage = 'No participants have been added to this meet yet.',
+}) {
+  if (participants.length === 0) {
+    return (
+      <section className="participant-list" aria-labelledby="participants-heading">
+        <h2 id="participants-heading">My People</h2>
+        <p className="participant-list__empty">
+          {emptyMessage}
+        </p>
+      </section>
+    )
+  }
+
+  return (
+    <section className="participant-list" aria-labelledby="participants-heading">
+      <h2 id="participants-heading">My People</h2>
+      <p>Select the people you want to follow.</p>
+
+      <ul className="participant-list__items">
+        {participants.map((participant) => {
+          const isFollowed = followedParticipantIds.includes(participant.id)
+
+          return (
+            <li className="participant-list__item" key={participant.id}>
+              <div>
+                {onViewParticipant ? (
+                  <button
+                    type="button"
+                    className="participant-list__name"
+                    onClick={() => onViewParticipant(participant.id)}
+                  >
+                    {participant.name}
+                  </button>
+                ) : (
+                  <strong>{participant.name}</strong>
+                )}
+                <span>{participant.team || 'Team not listed'}</span>
+              </div>
+              <button
+                type="button"
+                className={isFollowed ? 'participant-list__button is-following' : 'participant-list__button'}
+                aria-pressed={isFollowed}
+                onClick={() => onToggleParticipant(participant.id)}
+              >
+                {isFollowed ? 'Following' : 'Follow'}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+export default ParticipantList

@@ -1,0 +1,104 @@
+.viewer-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.viewer-screen {
+  width: min(100%, var(--content-max-width));
+  margin-inline: auto;
+  padding: var(--space-8) var(--page-gutter);
+  display: grid;
+  gap: var(--space-6);
+}
+
+.viewer-screen__content {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.viewer-screen__content > p {
+  color: var(--color-muted);
+}
+
+.viewer-screen__content > button {
+  justify-self: start;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-navy);
+  border-radius: var(--radius-control);
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.viewer-screen__content > button:hover {
+  background: var(--color-navy-dark);
+}
+
+.viewer-header h1,
+.viewer-header p {
+  color: var(--color-surface);
+}
+
+.viewer-header h1 {
+  margin-top: var(--space-2);
+}
+
+.viewer-header__eyebrow {
+  color: var(--color-coral) !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.viewer-header__navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.viewer-header__navigation button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-surface);
+}
+
+.viewer-header__navigation button:hover,
+.viewer-header__navigation button.is-active {
+  background: var(--color-surface);
+  color: var(--color-navy);
+}
+
+@media (max-width: 760px) {
+  .viewer-screen {
+    padding-block: var(--space-6);
+  }
+
+  .viewer-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .viewer-header__navigation {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .viewer-header__navigation button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .viewer-header__navigation {
+    grid-template-columns: 1fr;
+  }
+}
