@@ -6,7 +6,7 @@ public class MeetCodeGenerator
     private const string Characters =
         "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    public string Generate()
+    public virtual string Generate()
     {
         char[] code = new char[4];
 
