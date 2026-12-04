@@ -40,6 +40,11 @@
   flex: 1;
 }
 
+/* The menu wrapper is also a div; keep it at its natural size on the right. */
+.participant-list__item > .participant-actions-menu {
+  flex: 0 0 auto;
+}
+
 .participant-list__name {
   width: fit-content;
   padding: 0;
@@ -90,8 +95,11 @@
 }
 
 @media (max-width: 480px) {
+  .participant-list {
+    padding: var(--space-4);
+  }
+
   .participant-list__item {
-    align-items: stretch;
-    flex-direction: column;
+    gap: var(--space-3);
   }
 }

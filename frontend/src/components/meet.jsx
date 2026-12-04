@@ -3,6 +3,8 @@ import { useState } from 'react'
 import ParticipantList from './participantList'
 import ParticipantPicker from './participantPicker'
 import ViewerHeader from './viewerHeader'
+import ScheduleCard from './scheduleCard'
+import './fullSchedule.css'
 import './meet.css'
 
 function Meet({
@@ -43,13 +45,6 @@ function Meet({
         new Date(secondActivity.startTime)
     )
 
-  function formatActivityTime(startTime) {
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(startTime))
-  }
-
   return (
     <section className="dashboard">
       <ViewerHeader
@@ -75,7 +70,7 @@ function Meet({
             className="dashboard__people-action"
             onClick={() => setIsPickerOpen((isOpen) => !isOpen)}
           >
-            {followedParticipants.length > 0 ? 'Add People' : 'Find People'}
+            {followedParticipants.length > 0 ? 'Add people' : 'Find people'}
           </button>
           {isPickerOpen && (
             <ParticipantPicker
@@ -103,7 +98,7 @@ function Meet({
                 type="button"
                 onClick={() => setIsPickerOpen(true)}
               >
-                Find People
+                Find people
               </button>
             </div>
           ) : upcomingActivities.length === 0 ? (
@@ -111,7 +106,7 @@ function Meet({
               Your followed participants have no scheduled events.
             </p>
           ) : (
-            <div className="dashboard__activity-list">
+            <div className="schedule-list">
               {upcomingActivities.map((activity) => {
                 const participantsInActivity = meet.entries
                   .filter((entry) =>
@@ -122,18 +117,13 @@ function Meet({
                   .filter(Boolean)
 
                 return (
-                  <article className="dashboard__activity" key={activity.id}>
-                    <div>
-                      <h3>{activity.name}</h3>
-                      <p>{formatActivityTime(activity.startTime)}</p>
-                      <p>{activity.location}</p>
-                    </div>
-                    <ul>
-                      {participantsInActivity.map((participant) => (
-                        <li key={participant.id}>{participant.name}</li>
-                      ))}
-                    </ul>
-                  </article>
+                  <ScheduleCard
+                    key={activity.id}
+                    activity={activity}
+                    participants={participantsInActivity}
+                    timeZoneId={meet.meet.timeZoneId}
+                    onViewParticipant={onViewParticipant}
+                  />
                 )
               })}
             </div>

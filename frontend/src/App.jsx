@@ -77,6 +77,7 @@ function App() {
   const [activeView, setActiveView] = useState('meet')
   const [followedParticipantIds, setFollowedParticipantIds] = useState([])
   const [selectedParticipantId, setSelectedParticipantId] = useState(null)
+  const [participantReturnView, setParticipantReturnView] = useState('meet')
   const [error, setError] = useState('');
   const [restoringMeet, setRestoringMeet] = useState(() =>
     Boolean(
@@ -200,6 +201,10 @@ function App() {
 
   function handleViewParticipant(participantId) {
     setSelectedParticipantId(participantId)
+    // Remember where the participant was opened from so Back returns there.
+    if (activeView !== 'participantSchedule') {
+      setParticipantReturnView(activeView)
+    }
     setActiveView('participantSchedule')
   }
 
@@ -256,9 +261,8 @@ function App() {
                 : [...currentIds, participantId]
             )
           }
-          onViewDashboard={() => setActiveView('meet')}
-          onViewMySchedule={() => setActiveView('mySchedule')}
-          onViewFullSchedule={() => setActiveView('fullSchedule')}
+          returnView={participantReturnView}
+          onBack={() => setActiveView(participantReturnView)}
         />
       ) : (
         <Meet

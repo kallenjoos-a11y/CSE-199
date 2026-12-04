@@ -1,6 +1,7 @@
 import ViewerHeader from './viewerHeader'
 import './fullSchedule.css'
 import ScheduleCard from './scheduleCard'
+import { formatTimeZoneName } from '../utils/formatMeetTime'
 
 function FullSchedule({
   meet,
@@ -12,6 +13,11 @@ function FullSchedule({
   onViewFullSchedule,
 }) {
   const followedIds = new Set(followedParticipantIds)
+  const timeZoneId = meet.meet.timeZoneId
+  const timeZoneName = formatTimeZoneName(
+    timeZoneId,
+    meet.activities[0]?.startTime
+  )
   const participantsById = new Map(
     meet.participants.map((participant) => [participant.id, participant])
   )
@@ -41,7 +47,7 @@ function FullSchedule({
 
       <div className="viewer-screen__content">
         <h2>{onlyFollowed ? 'My Schedule' : 'Full Schedule'}</h2>
-        <p>{meet.meet.venue}</p>
+        {timeZoneName && <p>Times shown in {timeZoneName}</p>}
 
       {onlyFollowed && followedIds.size === 0 && (
         <p>Select at least one participant to see their schedule.</p>
@@ -66,6 +72,7 @@ function FullSchedule({
               key={activity.id}
               activity={activity}
               participants={participantsInActivity}
+              timeZoneId={timeZoneId}
               onViewParticipant={onViewParticipant}
             />
           )

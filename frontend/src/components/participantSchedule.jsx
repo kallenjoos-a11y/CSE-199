@@ -1,15 +1,15 @@
 import './participantSchedule.css'
-import ViewerHeader from './viewerHeader'
+import MeetBreadcrumb from './meetBreadcrumb'
 import ScheduleCard from './scheduleCard'
 import Avatar from './avatar'
+import { getAvatarColor } from '../utils/avatarColor'
 import ParticipantActionsMenu from './participantActionsMenu'
 
 function ParticipantSchedule({
   meet,
   participantId,
-  onViewDashboard,
-  onViewMySchedule,
-  onViewFullSchedule,
+  returnView,
+  onBack,
   followedParticipantIds,
   onToggleParticipant,
 }) {
@@ -20,13 +20,7 @@ function ParticipantSchedule({
   if (!participant) {
     return (
       <section className="viewer-screen participant-schedule">
-        <ViewerHeader
-          meet={meet}
-          activeView="participantSchedule"
-          onViewDashboard={onViewDashboard}
-          onViewMySchedule={onViewMySchedule}
-          onViewFullSchedule={onViewFullSchedule}
-        />
+        <MeetBreadcrumb meet={meet} returnView={returnView} onBack={onBack} />
         <div className="viewer-screen__content">
           <h2>Participant not found</h2>
           <p>This participant is no longer part of the loaded meet.</p>
@@ -51,28 +45,29 @@ function ParticipantSchedule({
 
   return (
     <section className="viewer-screen participant-schedule">
-      <ViewerHeader
-        meet={meet}
-        activeView="participantSchedule"
-        onViewDashboard={onViewDashboard}
-        onViewMySchedule={onViewMySchedule}
-        onViewFullSchedule={onViewFullSchedule}
-      />
+      <MeetBreadcrumb meet={meet} returnView={returnView} onBack={onBack} />
 
       <div className="viewer-screen__content">
-        <section className="participant-profile-card">
-          <Avatar participant={participant} />
+        <section
+          className={`participant-profile-card participant-profile-card--${getAvatarColor(participant)}`}
+        >
+          <Avatar participant={participant} size="large" />
           <div className="participant-profile-card__identity">
             <p className="participant-schedule__eyebrow">Individual schedule</p>
             <h2>{participant.name}</h2>
-            <p>{participant.team || 'Team not listed'}</p>
+            <p className="participant-profile-card__team">
+              {participant.team || 'Team not listed'}
+            </p>
           </div>
-          <ParticipantActionsMenu
-            meetCode={meet.meet.code}
-            participantId={participant.id}
-            isFollowed={followedParticipantIds.includes(participant.id)}
-            onToggleParticipant={onToggleParticipant}
-          />
+          <div className="participant-profile-card__menu">
+            <ParticipantActionsMenu
+              meetCode={meet.meet.code}
+              participantId={participant.id}
+              participantName={participant.name}
+              isFollowed={followedParticipantIds.includes(participant.id)}
+              onToggleParticipant={onToggleParticipant}
+            />
+          </div>
         </section>
 
         {activities.length === 0 ? (
@@ -84,6 +79,8 @@ function ParticipantSchedule({
                 key={activity.id}
                 activity={activity}
                 participants={[participant]}
+                timeZoneId={meet.meet.timeZoneId}
+                showParticipants={false}
               />
             ))}
           </div>

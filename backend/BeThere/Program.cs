@@ -30,6 +30,9 @@ if (app.Environment.IsDevelopment())
     MeetDbContext context = scope.ServiceProvider
         .GetRequiredService<MeetDbContext>();
 
+    // Bring the local SQLite database up to the latest migration so a fresh
+    // clone (or an outdated bethere.db) works before the seeder runs.
+    context.Database.Migrate();
     DevelopmentDataSeeder.Seed(context);
 }
 

@@ -24,7 +24,7 @@ function ParticipantList({
   return (
     <section className="participant-list" aria-labelledby="participants-heading">
       <h2 id="participants-heading">My People</h2>
-      <p>Select the people you want to follow.</p>
+      <p>People you're following</p>
 
       <ul className="participant-list__items">
         {participants.map((participant) => {
@@ -50,6 +50,7 @@ function ParticipantList({
               <ParticipantActionsMenu
                 meetCode={meetCode}
                 participantId={participant.id}
+                participantName={participant.name}
                 isFollowed={isFollowed}
                 onToggleParticipant={onToggleParticipant}
               />
