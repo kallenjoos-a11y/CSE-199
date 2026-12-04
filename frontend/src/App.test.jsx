@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
@@ -196,6 +196,7 @@ describe('browsing schedules', () => {
     await user.click(screen.getByRole('button', { name: /^Back to Full Schedule/ }))
 
     expect(screen.getByRole('heading', { name: 'Full Schedule' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/meet/FALL/schedule')
   })
 
   it('follows a participant from their individual schedule', async () => {
@@ -270,5 +271,123 @@ describe('returning to a meet', () => {
     expect(screen.getByRole('button', { name: 'Join meet' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/')
     expect(localStorage.getItem(ACTIVE_MEET_KEY)).toBeNull()
+  })
+})
+
+function viewsNav() {
+  return within(screen.getByRole('navigation', { name: 'Meet views' }))
+}
+
+async function goBack() {
+  await act(async () => {
+    window.history.back()
+    await new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))
+  })
+}
+
+describe('views in the address bar', () => {
+  it('gives each view its own address', async () => {
+    installFakeApi()
+    const user = renderApp()
+    await joinMeet(user)
+
+    await user.click(viewsNav().getByRole('button', { name: 'My Schedule' }))
+    expect(window.location.pathname).toBe('/meet/FALL/my-schedule')
+
+    await user.click(viewsNav().getByRole('button', { name: 'Full Schedule' }))
+    expect(window.location.pathname).toBe('/meet/FALL/schedule')
+
+    await user.click(screen.getByRole('button', { name: /Theo Park/ }))
+    expect(window.location.pathname).toBe('/meet/FALL/people/12')
+    expect(document.title).toBe(`Theo Park · ${fakeMeet.name} · BeThere`)
+
+    await user.click(viewsNav().getByRole('button', { name: 'Dashboard' }))
+    expect(window.location.pathname).toBe('/meet/FALL')
+  })
+
+  it('steps back through visited views with the browser Back button', async () => {
+    installFakeApi()
+    const user = renderApp()
+    await joinMeet(user)
+    await user.click(viewsNav().getByRole('button', { name: 'Full Schedule' }))
+    await user.click(screen.getByRole('button', { name: /Theo Park/ }))
+
+    await goBack()
+    expect(screen.getByRole('heading', { name: 'Full Schedule' })).toBeInTheDocument()
+
+    await goBack()
+    expect(screen.getByText('You are not following anyone yet.')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/meet/FALL')
+  })
+
+  it('reopens the same view after a reload', async () => {
+    installFakeApi()
+    window.history.replaceState({ bethere: true }, '', '/meet/FALL/schedule')
+
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Full Schedule' })).toBeInTheDocument()
+  })
+
+  it('opens a participant directly and goes back to the dashboard', async () => {
+    installFakeApi()
+    window.history.replaceState({}, '', '/meet/FALL/people/12')
+    const user = userEvent.setup()
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Theo Park' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Back to Dashboard/ }))
+    expect(screen.getByText('You are not following anyone yet.')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/meet/FALL')
+  })
+
+  it('remembers where a participant was opened from after a reload', async () => {
+    installFakeApi()
+    window.history.replaceState({ bethere: true, from: 'fullSchedule' }, '', '/meet/FALL/people/12')
+
+    render(<App />)
+
+    expect(
+      await screen.findByRole('button', { name: /^Back to Full Schedule/ })
+    ).toBeInTheDocument()
+  })
+
+  it('replaces addresses that do not match a page', async () => {
+    installFakeApi()
+    window.history.replaceState({}, '', '/meet/FALL/people/999')
+
+    render(<App />)
+
+    await screen.findByText('You are not following anyone yet.')
+    expect(window.location.pathname).toBe('/meet/FALL')
+  })
+
+  it('shows the join screen with a message for an unknown meet address', async () => {
+    installFakeApi()
+    window.history.replaceState({}, '', '/meet/GONE/schedule')
+
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No meet found with that code.')
+  })
+
+  it('keeps shared people across views and reloads without saving them', async () => {
+    installFakeApi()
+    window.history.replaceState({}, '', '/meet/FALL?participants=12')
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    await screen.findByRole('heading', { name: 'My Schedule' })
+    expect(window.location.pathname).toBe('/meet/FALL/my-schedule')
+
+    await user.click(viewsNav().getByRole('button', { name: 'Dashboard' }))
+    expect(window.location.search).toBe('?participants=12')
+
+    unmount()
+    render(<App />)
+
+    const myPeople = await screen.findByRole('region', { name: 'My People' })
+    expect(within(myPeople).getByRole('button', { name: 'Theo Park' })).toBeInTheDocument()
+    expect(localStorage.getItem(FOLLOWED_KEY)).toBeNull()
   })
 })
