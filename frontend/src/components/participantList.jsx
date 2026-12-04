@@ -1,7 +1,10 @@
 import './participantList.css'
+import Avatar from './avatar'
+import ParticipantActionsMenu from './participantActionsMenu'
 
 function ParticipantList({
   participants,
+  meetCode,
   followedParticipantIds,
   onToggleParticipant,
   onViewParticipant,
@@ -29,6 +32,7 @@ function ParticipantList({
 
           return (
             <li className="participant-list__item" key={participant.id}>
+              <Avatar participant={participant} />
               <div>
                 {onViewParticipant ? (
                   <button
@@ -43,14 +47,12 @@ function ParticipantList({
                 )}
                 <span>{participant.team || 'Team not listed'}</span>
               </div>
-              <button
-                type="button"
-                className={isFollowed ? 'participant-list__button is-following' : 'participant-list__button'}
-                aria-pressed={isFollowed}
-                onClick={() => onToggleParticipant(participant.id)}
-              >
-                {isFollowed ? 'Following' : 'Follow'}
-              </button>
+              <ParticipantActionsMenu
+                meetCode={meetCode}
+                participantId={participant.id}
+                isFollowed={isFollowed}
+                onToggleParticipant={onToggleParticipant}
+              />
             </li>
           )
         })}

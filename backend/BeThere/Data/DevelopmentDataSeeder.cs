@@ -116,6 +116,128 @@ public static class DevelopmentDataSeeder
             }
         }
 
+        SeedExplorerMeet(context);
         context.SaveChanges();
+    }
+
+    private static void SeedExplorerMeet(MeetDbContext context)
+    {
+        Meet? meet = context.Meets
+            .Include(existingMeet => existingMeet.Events)
+            .Include(existingMeet => existingMeet.Participants)
+            .SingleOrDefault(existingMeet => existingMeet.MeetCode == "FALL");
+
+        if (meet == null)
+        {
+            DateOnly startDate = new(2026, 12, 12);
+            meet = new Meet
+            {
+                Name = "Front Range Fall Classic",
+                Location = "Aurora Sports Complex",
+                StartDate = startDate,
+                EndDate = startDate,
+                TimeZoneId = "America/Denver",
+                MeetCode = "FALL"
+            };
+
+            string[] eventNames =
+            {
+                "100m Dash",
+                "Long Jump",
+                "400m Dash",
+                "Shot Put",
+                "800m Run",
+                "High Jump",
+                "200m Dash",
+                "Discus",
+                "1600m Run",
+                "300m Hurdles"
+            };
+
+            for (int eventIndex = 0; eventIndex < eventNames.Length; eventIndex++)
+            {
+                DateTimeOffset startTime = new(
+                    startDate.Year,
+                    startDate.Month,
+                    startDate.Day,
+                    9 + eventIndex,
+                    eventIndex % 2 == 0 ? 0 : 30,
+                    0,
+                    TimeSpan.FromHours(-7));
+
+                meet.Events.Add(new Event
+                {
+                    Name = eventNames[eventIndex],
+                    StartTime = startTime,
+                    EndTime = startTime.AddMinutes(45),
+                    Location = eventIndex % 3 == 0
+                        ? "Main Track"
+                        : eventIndex % 3 == 1
+                            ? "Field A"
+                            : "Field B"
+                });
+            }
+
+            context.Meets.Add(meet);
+            context.SaveChanges();
+        }
+
+        if (meet.Participants.Count > 0)
+        {
+            return;
+        }
+
+        Participant maya = new()
+        {
+            Name = "Maya Chen",
+            Team = "Summit High School",
+            MeetId = meet.Id
+        };
+        Participant noah = new()
+        {
+            Name = "Noah Williams",
+            Team = "Aurora Central",
+            MeetId = meet.Id
+        };
+        Participant sofia = new()
+        {
+            Name = "Sofia Martinez",
+            Team = "Cherry Creek West",
+            MeetId = meet.Id
+        };
+        Participant eli = new()
+        {
+            Name = "Eli Johnson",
+            Team = "Rangeview High School",
+            MeetId = meet.Id
+        };
+
+        context.Participants.AddRange(maya, noah, sofia, eli);
+        context.SaveChanges();
+
+        context.Registrations.AddRange(
+            CreateRegistration(maya, meet.Events[0]),
+            CreateRegistration(maya, meet.Events[1]),
+            CreateRegistration(maya, meet.Events[6]),
+            CreateRegistration(noah, meet.Events[0]),
+            CreateRegistration(noah, meet.Events[2]),
+            CreateRegistration(noah, meet.Events[4]),
+            CreateRegistration(sofia, meet.Events[3]),
+            CreateRegistration(sofia, meet.Events[5]),
+            CreateRegistration(sofia, meet.Events[7]),
+            CreateRegistration(eli, meet.Events[2]),
+            CreateRegistration(eli, meet.Events[8]),
+            CreateRegistration(eli, meet.Events[9]));
+    }
+
+    private static Registration CreateRegistration(
+        Participant participant,
+        Event eventItem)
+    {
+        return new Registration
+        {
+            ParticipantId = participant.Id,
+            EventId = eventItem.Id
+        };
     }
 }

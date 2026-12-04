@@ -1,0 +1,109 @@
+.full-schedule-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--space-4);
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-coral);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.full-schedule-card__time {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-4);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-navy);
+  text-align: center;
+}
+
+.full-schedule-card__time strong {
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.full-schedule-card__time span {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.full-schedule-card__body {
+  min-width: 0;
+}
+
+.full-schedule-card__location {
+  color: var(--color-coral);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.full-schedule-card h3 {
+  margin-top: var(--space-1);
+  font-size: 1.35rem;
+}
+
+.full-schedule-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
+.full-schedule-card__participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.full-schedule-card__person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-coral-soft);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.full-schedule-card__person:hover {
+  background: var(--color-coral);
+}
+
+.full-schedule-card__empty {
+  margin-top: var(--space-4);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  .full-schedule-card {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .full-schedule-card__time {
+    padding-right: var(--space-3);
+  }
+
+  .full-schedule-card__time strong {
+    font-size: 1rem;
+  }
+}

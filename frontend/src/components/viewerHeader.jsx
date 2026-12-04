@@ -1,47 +1,116 @@
+import { useState } from 'react'
 import './viewerHeader.css'
 
-function ViewerHeader({
+export function ViewerNavigation({
   meet,
   activeView,
   onViewDashboard,
   onViewMySchedule,
   onViewFullSchedule,
+  onLeave,
 }) {
-  return (
-    <header className="viewer-header">
-      <div>
-        <p className="viewer-header__eyebrow">Meet {meet.meet.code}</p>
-        <h1>{meet.meet.name}</h1>
-        <p>{meet.meet.date} · {meet.meet.venue}</p>
-      </div>
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
-      <nav className="viewer-header__navigation" aria-label="Meet views">
+  function navigate(action) {
+    setIsMenuOpen(false)
+    action()
+  }
+
+  return (
+    <>
+      <nav className="viewer-navigation" aria-label="Meet views">
         <button
           type="button"
-          className={activeView === 'dashboard' ? 'is-active' : ''}
+          className={`viewer-navigation__link ${activeView === 'dashboard' ? 'is-active' : ''}`}
           aria-current={activeView === 'dashboard' ? 'page' : undefined}
-          onClick={onViewDashboard}
+          onClick={() => navigate(onViewDashboard)}
         >
           Dashboard
         </button>
         <button
           type="button"
-          className={activeView === 'mySchedule' ? 'is-active' : ''}
+          className={`viewer-navigation__link ${activeView === 'mySchedule' ? 'is-active' : ''}`}
           aria-current={activeView === 'mySchedule' ? 'page' : undefined}
-          onClick={onViewMySchedule}
+          onClick={() => navigate(onViewMySchedule)}
         >
           My Schedule
         </button>
         <button
           type="button"
-          className={activeView === 'fullSchedule' ? 'is-active' : ''}
+          className={`viewer-navigation__link ${activeView === 'fullSchedule' ? 'is-active' : ''}`}
           aria-current={activeView === 'fullSchedule' ? 'page' : undefined}
-          onClick={onViewFullSchedule}
+          onClick={() => navigate(onViewFullSchedule)}
         >
           Full Schedule
         </button>
+
+        <button
+          type="button"
+          className="viewer-navigation__menu-button"
+          aria-expanded={isMenuOpen}
+          aria-controls="viewer-menu-panel"
+          onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
+        >
+          <span aria-hidden="true"><i></i><i></i><i></i></span>
+          <span className="sr-only">Open meet menu</span>
+        </button>
       </nav>
-    </header>
+
+      {isMenuOpen && (
+        <>
+          <button
+            type="button"
+            className="viewer-menu__scrim"
+            aria-label="Close meet menu"
+            onClick={() => setIsMenuOpen(false)}
+          />
+          <aside id="viewer-menu-panel" className="viewer-menu" aria-label="Meet menu">
+            <div className="viewer-menu__heading">
+              <div>
+                <h2>Meet menu</h2>
+                <p>{meet.meet.name}</p>
+              </div>
+              <button
+                type="button"
+                className="viewer-menu__close"
+                aria-label="Close meet menu"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <p className="viewer-menu__code">Meet code: {meet.meet.code}</p>
+
+            <nav className="viewer-menu__mobile-links" aria-label="Mobile meet views">
+              <button type="button" onClick={() => navigate(onViewDashboard)}>Dashboard</button>
+              <button type="button" onClick={() => navigate(onViewMySchedule)}>My Schedule</button>
+              <button type="button" onClick={() => navigate(onViewFullSchedule)}>Full Schedule</button>
+            </nav>
+
+            <button type="button" className="viewer-menu__leave" onClick={onLeave}>
+              Leave Meet
+            </button>
+          </aside>
+        </>
+      )}
+    </>
+  )
+}
+
+function ViewerHeader({ meet }) {
+  return (
+    <section className="meet-banner" aria-label="Meet information">
+      <div>
+        <p className="meet-banner__eyebrow">Current meet</p>
+        <h1>{meet.meet.name}</h1>
+      </div>
+      <dl className="meet-banner__details">
+        <div><dt>Date</dt><dd>{meet.meet.date}</dd></div>
+        <div><dt>Location</dt><dd>{meet.meet.venue}</dd></div>
+        <div><dt>Meet code</dt><dd>{meet.meet.code}</dd></div>
+      </dl>
+    </section>
   )
 }
 

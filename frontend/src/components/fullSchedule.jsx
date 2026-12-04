@@ -1,4 +1,6 @@
 import ViewerHeader from './viewerHeader'
+import './fullSchedule.css'
+import ScheduleCard from './scheduleCard'
 
 function FullSchedule({
   meet,
@@ -26,13 +28,6 @@ function FullSchedule({
       entry.activityId === activity.id && followedIds.has(entry.participantId)
     )
   })
-
-  function formatActivityTime(startTime) {
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short'
-    }).format(new Date(startTime))
-  }
 
   return (
     <section className="viewer-screen full-schedule">
@@ -67,27 +62,12 @@ function FullSchedule({
             .filter(Boolean)
 
           return (
-            <article className="activity-card" key={activity.id}>
-              <h2>{activity.name}</h2>
-              <p><strong>When:</strong> {formatActivityTime(activity.startTime)}</p>
-              <p><strong>Location:</strong> {activity.location}</p>
-
-              <h3>Participants</h3>
-              <ul>
-                {participantsInActivity.map((participant) => (
-                  <li key={participant.id}>
-                    <button
-                      type="button"
-                      className="participant-name-button"
-                      onClick={() => onViewParticipant(participant.id)}
-                    >
-                      {participant.name}
-                    </button>
-                    {' — '}{participant.team || 'Team not listed'}
-                  </li>
-                ))}
-              </ul>
-            </article>
+            <ScheduleCard
+              key={activity.id}
+              activity={activity}
+              participants={participantsInActivity}
+              onViewParticipant={onViewParticipant}
+            />
           )
         })}
       </div>

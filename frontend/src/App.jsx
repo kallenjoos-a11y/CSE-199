@@ -6,6 +6,12 @@ import FullSchedule from './components/fullSchedule'
 import ParticipantSchedule from './components/participantSchedule'
 import meetData from './data/meetData'
 import Header from './components/eventHeader.jsx'
+import { ViewerNavigation } from './components/viewerHeader'
+import { getMeetCodeFromUrl, getSharedParticipantIds } from './utils/shareLinks'
+import {
+  readFollowedParticipantIds,
+  writeFollowedParticipantIds,
+} from './utils/followedParticipants'
 import {
   getEventsByMeet,
   getMeetByCode,
@@ -73,11 +79,16 @@ function App() {
   const [selectedParticipantId, setSelectedParticipantId] = useState(null)
   const [error, setError] = useState('');
   const [restoringMeet, setRestoringMeet] = useState(() =>
-    Boolean(localStorage.getItem(ACTIVE_MEET_STORAGE_KEY))
+    Boolean(
+      getMeetCodeFromUrl() ||
+      localStorage.getItem(ACTIVE_MEET_STORAGE_KEY)
+    )
   )
 
   useEffect(() => {
-    const savedCode = localStorage.getItem(ACTIVE_MEET_STORAGE_KEY)
+    const sharedCode = getMeetCodeFromUrl()
+    const savedCode = sharedCode || localStorage.getItem(ACTIVE_MEET_STORAGE_KEY)
+    const sharedParticipantIds = getSharedParticipantIds()
 
     if (!savedCode) {
       return
@@ -86,7 +97,23 @@ function App() {
     getMeetByCode(savedCode)
       .then((savedMeet) => {
         if (savedMeet) {
-          return loadMeetData(savedMeet).then(setActiveMeet)
+          return loadMeetData(savedMeet).then((loadedMeet) => {
+            const requestedParticipantIds = sharedParticipantIds ??
+              readFollowedParticipantIds(savedMeet.meetCode)
+            const validParticipantIds = requestedParticipantIds.filter(
+              (participantId) => loadedMeet.participants.some(
+                (participant) => participant.id === participantId
+              )
+            )
+
+            setActiveMeet(loadedMeet)
+            setFollowedParticipantIds(validParticipantIds)
+            setActiveView(
+              validParticipantIds.length > 0 && sharedParticipantIds !== null
+                ? 'mySchedule'
+                : 'meet'
+            )
+          })
         } else {
           localStorage.removeItem(ACTIVE_MEET_STORAGE_KEY)
         }
@@ -130,9 +157,19 @@ function App() {
       }
 
       const loadedMeet = await loadMeetData(apiMeet)
+      const storedParticipantIds = readFollowedParticipantIds(
+        loadedMeet.meet.code
+      ).filter((participantId) => loadedMeet.participants.some(
+        (participant) => participant.id === participantId
+      ))
       setActiveMeet(loadedMeet)
-      setFollowedParticipantIds([])
+      setFollowedParticipantIds(storedParticipantIds)
       setSelectedParticipantId(null)
+      window.history.replaceState(
+        {},
+        '',
+        `/meet/${encodeURIComponent(loadedMeet.meet.code)}`
+      )
       setActiveView('meet')
     } catch (requestError) {
       setError(requestError.message)
@@ -143,7 +180,22 @@ function App() {
     setActiveMeet(null)
     setFollowedParticipantIds([])
     setSelectedParticipantId(null)
+    window.history.replaceState({}, '', '/')
     setActiveView('meet')
+  }
+
+  function handleFollowedParticipantIdsChange(update) {
+    setFollowedParticipantIds((currentIds) => {
+      const nextIds = typeof update === 'function'
+        ? update(currentIds)
+        : update
+
+      if (activeMeet !== null) {
+        writeFollowedParticipantIds(activeMeet.meet.code, nextIds)
+      }
+
+      return nextIds
+    })
   }
 
   function handleViewParticipant(participantId) {
@@ -157,7 +209,18 @@ function App() {
 
   return (
     <div>
-      <Header />
+      <Header>
+        {activeMeet !== null && (
+          <ViewerNavigation
+            meet={activeMeet}
+            activeView={activeView === 'meet' ? 'dashboard' : activeView}
+            onViewDashboard={() => setActiveView('meet')}
+            onViewMySchedule={() => setActiveView('mySchedule')}
+            onViewFullSchedule={() => setActiveView('fullSchedule')}
+            onLeave={handleLeaveMeet}
+          />
+        )}
+      </Header>
       {activeMeet === null ? (
         <JoinMeet
           onJoin={handleJoin}
@@ -185,6 +248,14 @@ function App() {
         <ParticipantSchedule
           meet={activeMeet}
           participantId={selectedParticipantId}
+          followedParticipantIds={followedParticipantIds}
+          onToggleParticipant={(participantId) =>
+            handleFollowedParticipantIdsChange((currentIds) =>
+              currentIds.includes(participantId)
+                ? currentIds.filter((id) => id !== participantId)
+                : [...currentIds, participantId]
+            )
+          }
           onViewDashboard={() => setActiveView('meet')}
           onViewMySchedule={() => setActiveView('mySchedule')}
           onViewFullSchedule={() => setActiveView('fullSchedule')}
@@ -193,7 +264,7 @@ function App() {
         <Meet
           meet={activeMeet}
           followedParticipantIds={followedParticipantIds}
-          onFollowedParticipantIdsChange={setFollowedParticipantIds}
+          onFollowedParticipantIdsChange={handleFollowedParticipantIdsChange}
           onViewDashboard={() => setActiveView('meet')}
           onLeave={handleLeaveMeet}
           onViewFullSchedule={() => setActiveView('fullSchedule')}

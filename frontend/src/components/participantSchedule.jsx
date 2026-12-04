@@ -1,5 +1,8 @@
 import './participantSchedule.css'
 import ViewerHeader from './viewerHeader'
+import ScheduleCard from './scheduleCard'
+import Avatar from './avatar'
+import ParticipantActionsMenu from './participantActionsMenu'
 
 function ParticipantSchedule({
   meet,
@@ -7,6 +10,8 @@ function ParticipantSchedule({
   onViewDashboard,
   onViewMySchedule,
   onViewFullSchedule,
+  followedParticipantIds,
+  onToggleParticipant,
 }) {
   const participant = meet.participants.find(
     (item) => item.id === participantId
@@ -44,13 +49,6 @@ function ParticipantSchedule({
         new Date(secondActivity.startTime)
     )
 
-  function formatActivityTime(startTime) {
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(startTime))
-  }
-
   return (
     <section className="viewer-screen participant-schedule">
       <ViewerHeader
@@ -60,25 +58,36 @@ function ParticipantSchedule({
         onViewMySchedule={onViewMySchedule}
         onViewFullSchedule={onViewFullSchedule}
       />
+
       <div className="viewer-screen__content">
-        <p className="participant-schedule__eyebrow">Individual schedule</p>
-        <h2>{participant.name}</h2>
-        <p>{participant.team || 'Team not listed'}</p>
+        <section className="participant-profile-card">
+          <Avatar participant={participant} />
+          <div className="participant-profile-card__identity">
+            <p className="participant-schedule__eyebrow">Individual schedule</p>
+            <h2>{participant.name}</h2>
+            <p>{participant.team || 'Team not listed'}</p>
+          </div>
+          <ParticipantActionsMenu
+            meetCode={meet.meet.code}
+            participantId={participant.id}
+            isFollowed={followedParticipantIds.includes(participant.id)}
+            onToggleParticipant={onToggleParticipant}
+          />
+        </section>
 
-      {activities.length === 0 ? (
-        <p>This participant has no scheduled events.</p>
-      ) : (
-        <div className="schedule-list">
-          {activities.map((activity) => (
-            <article className="activity-card" key={activity.id}>
-              <h2>{activity.name}</h2>
-              <p><strong>When:</strong> {formatActivityTime(activity.startTime)}</p>
-              <p><strong>Location:</strong> {activity.location}</p>
-            </article>
-          ))}
-        </div>
-      )}
-
+        {activities.length === 0 ? (
+          <p>This participant has no scheduled events.</p>
+        ) : (
+          <div className="schedule-list">
+            {activities.map((activity) => (
+              <ScheduleCard
+                key={activity.id}
+                activity={activity}
+                participants={[participant]}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

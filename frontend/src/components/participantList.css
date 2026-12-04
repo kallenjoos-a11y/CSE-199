@@ -36,6 +36,10 @@
   min-width: 0;
 }
 
+.participant-list__item > div {
+  flex: 1;
+}
+
 .participant-list__name {
   width: fit-content;
   padding: 0;

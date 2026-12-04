@@ -1,94 +1,145 @@
-# AGENTS.md
+# BeThere repository handoff
 
-## Project orientation
+This is the BeThere event-software project. It is an educational full-stack prototype for spectators at track meets and similar events. The user is learning software engineering and prefers understandable, incremental changes with explanations and approval before substantive implementation.
 
-This repository contains the BeThere event software:
+## Read first
 
-- `backend/BeThere/` — ASP.NET Core/.NET backend targeting .NET 10.
-- `frontend/` — React, JavaScript, Vite, and plain CSS frontend.
-- `BeThere.slnx` — .NET solution.
-- `PROJECT_CONTEXT.md` — authoritative source for product decisions, scope, milestones, and learning goals.
+1. Read this file.
+2. Read [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md), which is the source of truth for product decisions, scope, roadmap, and deferred work.
+3. Inspect the relevant source before making claims about behavior. Older chat summaries and stale documentation are not authoritative when they conflict with the code or the latest explicit user decision.
 
-Read the relevant sections of `PROJECT_CONTEXT.md` before planning work. This file complements that document; it must not duplicate its roadmap or decision log. Current explicit user decisions take precedence over older documentation, historical notes, or assumptions found in code.
+## Repository layout
 
-Distinguish among:
+- `frontend/` — React, JavaScript, Vite, and plain CSS spectator interface.
+- `backend/BeThere/` — ASP.NET Core Web API targeting .NET 10.
+- `backend/BeThere/Data/` — EF Core `DbContext` and development seed data.
+- `backend/BeThere/Models/` — persistence models.
+- `backend/BeThere/DTOs/` — API request/response types.
+- `backend/BeThere/Controllers/` — API endpoints.
+- `backend/BeThere/Migrations/` — EF Core migrations.
+- `frontend/src/api/meetApi.js` — frontend API calls.
+- `frontend/src/components/` — React screens and reusable UI components.
+- `frontend/src/utils/` — browser persistence and share-link helpers.
+- `tasks/` — concise task records, currently through `T-023`.
 
-- **Implemented behavior:** supported by current source and configuration.
-- **Approved plan:** explicitly accepted for future work.
-- **Proposal:** under discussion and not authorized for implementation.
-- **Deferred feature:** intentionally outside the current scope.
-- **Exploratory artifact:** mockup, sample data, experiment, or proof of concept.
-- **Historical decision:** useful background that may no longer be current.
+## Current architecture
 
-The .NET API is the chosen backend boundary. PostgreSQL is the approved persistence provider for future real persistence. The current backend uses EF Core InMemory and the frontend still uses mock data; neither fact should be mistaken for the final architecture.
+- Frontend: React + JavaScript + Vite + plain CSS.
+- Backend: ASP.NET Core/.NET 10 + Entity Framework Core.
+- Development database: SQLite at `backend/BeThere/bethere.db`.
+- API boundary: the frontend communicates with the .NET API; it must never connect directly to SQLite or a future PostgreSQL database.
+- Future hosting direction: PostgreSQL is the approved likely production provider, but changing providers or deployment configuration requires explicit user approval.
+- Authentication is intentionally deferred. Current participant and registration endpoints are development-only and not protected.
 
-## Efficient context gathering
+## Implemented backend behavior
 
-Start with this file, the relevant project-context sections, and the current task. Inspect only the source, configuration, dependency, and documentation files needed for the task.
+The API currently supports:
 
-Use targeted searches such as `rg`, focused directory listings, and direct file inspection. Provide concise progress updates for substantial work. Avoid loading every document, repeating unchanged context, launching multiple agents by default, or creating unnecessary documentation.
+- Meet lookup by short meet code.
+- Meet code generation and uniqueness enforcement.
+- Meet, Event, Participant, and Registration models.
+- Event CRUD and meet-scoped event lookup.
+- Participant CRUD for development, with participants editable by admins in the future.
+- Registration create/list/get/delete. Registration does not have a PUT route by deliberate design; registrations are created or removed rather than edited in place.
+- Same-meet validation for registrations.
+- Database uniqueness for one participant/event registration.
+- Development seed data: five generated meets plus the realistic `FALL` meet (`Front Range Fall Classic`), with events, participants, and registrations.
 
-Do not install dependencies or launch services unless the approved task explicitly requires it.
+Important backend files include:
 
-## Grounding and uncertainty
+- `backend/BeThere/Program.cs`
+- `backend/BeThere/Data/BeThereDbContext.cs`
+- `backend/BeThere/Data/DevelopmentDataSeeder.cs`
+- `backend/BeThere/Models/`
+- `backend/BeThere/DTOs/`
+- `backend/BeThere/Controllers/`
 
-Verify factual claims against actual code and configuration. Cite repository paths when useful. Clearly label unknowns and assumptions.
+## Implemented frontend behavior
 
-Treat documentation as guidance that must be checked against code. Never invent capabilities, approvals, successful checks, test results, implementation status, API routes, schemas, or deployment details. Code is evidence of current behavior, but does not prove that behavior remains desired.
+The frontend currently:
 
-Follow the current scope and decisions in
-`frontend/PROJECT_CONTEXT.md`. Do not implement
-deferred or proposed features unless the user explicitly re-approves them.
-When this file and older documentation conflict, follow the user's latest
-explicit decision.
+- Loads a meet by code through the API, then loads its events, participants, and registrations.
+- Restores the active meet code from `localStorage`.
+- Stores followed participant IDs per meet in `localStorage`.
+- Supports shareable read-only URLs such as `/meet/FALL?participants=3,4`.
+- Gives shared URL participant IDs precedence for that visit without overwriting saved local follow choices.
+- Shows a responsive BeThere header, meet-information banner, desktop navigation, and mobile hamburger panel.
+- Shows a dashboard with My People and a personalized upcoming schedule.
+- Provides an expandable participant picker with search and direct Follow/Following controls.
+- Shows a reusable full schedule with time-first event cards.
+- Opens individual participant schedules with a large stable initials avatar, name, team, schedule cards, and a three-dot actions menu.
+- Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
+- Uses reusable participant three-dot menus on My People rows and individual schedules. Each menu contains Share schedule and state-aware Follow/Unfollow actions.
+- Uses a welcoming pre-meet join screen with a meet-code form, “No account required” message, and three-step explanation.
 
-## Approval-based development workflow
+Important frontend files include:
 
-Before implementation:
+- `frontend/src/App.jsx`
+- `frontend/src/components/joinMeet.jsx` and `joinMeet.css`
+- `frontend/src/components/meet.jsx`
+- `frontend/src/components/participantList.jsx`
+- `frontend/src/components/participantPicker.jsx`
+- `frontend/src/components/participantSchedule.jsx`
+- `frontend/src/components/participantActionsMenu.jsx`
+- `frontend/src/components/fullSchedule.jsx`
+- `frontend/src/components/scheduleCard.jsx`
+- `frontend/src/components/shareButton.jsx`
+- `frontend/src/utils/followedParticipants.js`
+- `frontend/src/utils/shareLinks.js`
 
-1. Understand the request and identify the relevant code.
-2. Explain a manageable plan covering intended behavior, likely files, acceptance criteria, risks, and verification.
-3. Wait for the user’s explicit approval.
+## Product decisions to preserve
 
-If approval includes requested changes, incorporate them and confirm the revised plan before implementation. After approval, perform routine implementation and verification within that scope without repeatedly asking. Ask again only for a material change to scope, architecture, data model, API contract, permissions, deployment, or external systems.
+- The user-facing product term is “event”; legacy code and routes may still use “meet”.
+- The current MVP is spectator-first.
+- No sign-in or authentication flow should be added silently.
+- Do not add organizer tools, participant identity across separate meets, AI/PDF/image schedule import, live updates, results, notifications, or athlete mode without an explicit scope decision.
+- Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
+- Keep participant management and sharing attached to the participant through the three-dot menu rather than restoring a dashboard-wide “Share My Schedule” button.
+- The individual schedule profile card should not repeat the meet name; the meet banner already provides that context.
+- Future actions such as “send good luck message” should stay out of the menu until implemented.
+- The user values learning and ownership. Explain important implementation choices and tradeoffs, but do not overwhelm them with unnecessary architecture.
 
-After implementation, review the diff, run the approved checks, record the results, and explain important choices and tradeoffs so the user can understand and defend the change.
+## Development workflow
 
-## Task scope and continuity
+For substantive work:
 
-For substantive work, use a concise task record with a stable ID, scope, acceptance criteria, status, and verification results. If no existing system serves this purpose, recommend `tasks/T-NNN.md`.
+1. Inspect the current code and relevant `PROJECT_CONTEXT.md` sections.
+2. Propose a bounded plan covering behavior, files, risks, and verification.
+3. Wait for explicit approval unless the user already explicitly requested implementation.
+4. Use a concise task record under `tasks/T-NNN.md` for the change.
+5. Preserve unrelated user changes in the working tree.
+6. Use `apply_patch` for edits.
+7. Review the diff and run the appropriate checks.
+8. Update `PROJECT_CONTEXT.md` when a product decision or milestone changes.
+9. Do not commit, push, deploy, or make destructive changes unless explicitly requested.
 
-Do not require task paperwork for ordinary questions or trivial corrections. Keep task records brief. Never mark work complete while required checks, review, or delivery steps remain unresolved.
+The current working tree may contain unrelated uncommitted frontend work, development seed/database changes, generated .NET output, and task records. Do not reset, clean, or discard them. Do not stage local database files, SQLite WAL/SHM files, generated `bin/` or `obj/` output, credentials, or secrets.
 
-## Contracts, persistence, and verification
+## Verification commands
 
-Before changing behavior, identify affected API routes, request and response shapes, data structures, configuration, database relationships, and user-visible behavior.
+From the repository root:
 
-PostgreSQL is approved as the persistence provider. Do not substitute Supabase, SQLite, or another provider without explicit approval. The React frontend must communicate with PostgreSQL through the .NET API and must never connect directly to the database.
+```bash
+dotnet build BeThere.slnx
+```
 
-Treat database schema, migrations, API routes, payloads, persistence behavior, and connection configuration as deliberate decisions requiring approval. Do not invent a schema, migration strategy, API contract, connection configuration, or deployment approach. Preserve compatibility unless a breaking change is explicitly approved.
+From `frontend/`:
 
-Update relevant existing documentation when behavior changes. Recommend `docs/contracts.md` only if it would clarify an active contract; do not claim it exists or require a large documentation bootstrap.
+```bash
+npm run lint
+npm run build
+```
 
-Commands identified in the current repository are:
+The frontend does not currently have an automated test suite. A successful build or lint run is not a substitute for manual browser review. When UI behavior changes, manually review desktop and mobile layouts when practical.
 
-- Backend build, from the repository root: `dotnet build BeThere.slnx`
-- Frontend build, from `frontend/`: `npm run build`
-- Frontend lint, from `frontend/`: `npm run lint`
-- Combined development launcher, from the repository root: `./scripts/start-dev.sh`
+The combined development launcher is:
 
-Record exactly what ran, what passed, what failed, and what remains unverified. Build or lint success is not behavioral test coverage. No automated test command or test project is currently defined; do not invent one or claim tests passed.
+```bash
+./scripts/start-dev.sh
+```
 
-## Boundaries and delivery
+Do not install dependencies or launch services unless the approved task requires it.
 
-Use a dedicated task branch for substantive code changes. Preserve unrelated work and existing user changes, especially in a dirty working tree.
+## Current handoff status
 
-Never commit PostgreSQL credentials, connection strings, secrets, local database files, or private environment configuration. Require explicit authorization before destructive actions, deployment, pushing, merging, or changes affecting external systems.
-
-Surface new dependencies and major architecture changes in the plan for approval. Prefer small, understandable changes over speculative infrastructure.
-
-## Learning and future server use
-
-Explain important choices and tradeoffs without overwhelming the user. Preserve the user’s ownership of the project.
-
-Keep task definitions and verification steps clear enough for a future server task runner, but do not introduce a queue, worker service, remote execution, or server configuration now. Unattended execution requires a separately approved permission policy; the default remains interactive plan approval.
+The latest completed task is `T-023`: welcoming join screen and reusable participant action menus. Lint and production build passed after that change. The next sensible activity is manual desktop/mobile review of the join page and participant menus, followed by the next explicitly approved product milestone.

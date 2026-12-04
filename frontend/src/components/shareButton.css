@@ -1,0 +1,23 @@
+.share-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.share-control button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-navy);
+  border-radius: var(--radius-control);
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.share-control button:hover {
+  background: var(--color-navy-dark);
+}
+
+.share-control span {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
