@@ -34,3 +34,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+// Exposes the implicit Program class so integration tests can host the API.
+public partial class Program { }

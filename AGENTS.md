@@ -20,7 +20,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/api/meetApi.js` — frontend API calls.
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
-- `tasks/` — concise task records, currently through `T-023`.
+- `tasks/` — concise task records, currently through `T-024`.
 
 ## Current architecture
 
@@ -121,6 +121,7 @@ From the repository root:
 
 ```bash
 dotnet build BeThere.slnx
+dotnet test BeThere.slnx
 ```
 
 From `frontend/`:
@@ -128,9 +129,10 @@ From `frontend/`:
 ```bash
 npm run lint
 npm run build
+npm test
 ```
 
-The frontend does not currently have an automated test suite. A successful build or lint run is not a substitute for manual browser review. When UI behavior changes, manually review desktop and mobile layouts when practical.
+`dotnet test` runs the xUnit API tests in `backend/BeThere.Tests/`. They host the real API against a private in-memory SQLite database built from the migrations, so they never touch `bethere.db` and the Development seeder does not run. `npm test` runs Vitest and React Testing Library tests (`*.test.js`/`*.test.jsx` under `frontend/src/`) against a fake API in `src/test/fakeApi.js`, so no backend is needed. Add or update tests when behavior changes. Passing tests do not replace manual browser review. When UI behavior changes, manually review desktop and mobile layouts when practical.
 
 The combined development launcher is:
 
@@ -142,4 +144,4 @@ Do not install dependencies or launch services unless the approved task requires
 
 ## Current handoff status
 
-The latest completed task is `T-023`: welcoming join screen and reusable participant action menus. Lint and production build passed after that change. The next sensible activity is manual desktop/mobile review of the join page and participant menus, followed by the next explicitly approved product milestone.
+The latest completed task is `T-024`: automated backend API tests and frontend spectator-flow tests. Backend build and tests, frontend lint, build, and tests passed. The next sensible activity is manual desktop/mobile review of the join page and participant menus (from `T-023`), followed by the next explicitly approved product milestone.
