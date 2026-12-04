@@ -3,6 +3,8 @@ import { useState } from 'react'
 import ParticipantList from './participantList'
 import ParticipantPicker from './participantPicker'
 import ViewerHeader from './viewerHeader'
+import ScheduleCard from './scheduleCard'
+import './fullSchedule.css'
 import './meet.css'
 
 function Meet({
@@ -42,18 +44,6 @@ function Meet({
         new Date(firstActivity.startTime) -
         new Date(secondActivity.startTime)
     )
-
-  function formatActivityTime(startTime) {
-    const options = { dateStyle: 'medium', timeStyle: 'short' }
-    try {
-      return new Intl.DateTimeFormat('en-US', {
-        ...options,
-        timeZone: meet.meet.timeZoneId,
-      }).format(new Date(startTime))
-    } catch {
-      return new Intl.DateTimeFormat('en-US', options).format(new Date(startTime))
-    }
-  }
 
   return (
     <section className="dashboard">
@@ -116,7 +106,7 @@ function Meet({
               Your followed participants have no scheduled events.
             </p>
           ) : (
-            <div className="dashboard__activity-list">
+            <div className="schedule-list">
               {upcomingActivities.map((activity) => {
                 const participantsInActivity = meet.entries
                   .filter((entry) =>
@@ -127,18 +117,13 @@ function Meet({
                   .filter(Boolean)
 
                 return (
-                  <article className="dashboard__activity" key={activity.id}>
-                    <div>
-                      <h3>{activity.name}</h3>
-                      <p>{formatActivityTime(activity.startTime)}</p>
-                      <p>{activity.location}</p>
-                    </div>
-                    <ul>
-                      {participantsInActivity.map((participant) => (
-                        <li key={participant.id}>{participant.name}</li>
-                      ))}
-                    </ul>
-                  </article>
+                  <ScheduleCard
+                    key={activity.id}
+                    activity={activity}
+                    participants={participantsInActivity}
+                    timeZoneId={meet.meet.timeZoneId}
+                    onViewParticipant={onViewParticipant}
+                  />
                 )
               })}
             </div>

@@ -23,8 +23,9 @@ function getAvatarColor(participant) {
   return AVATAR_COLORS[seed % AVATAR_COLORS.length]
 }
 
-function Avatar({ participant, small = false }) {
-  const sizeClass = small ? 'avatar avatar--small' : 'avatar'
+function Avatar({ participant, small = false, size }) {
+  const sizeName = size ?? (small ? 'small' : null)
+  const sizeClass = sizeName ? `avatar avatar--${sizeName}` : 'avatar'
 
   return (
     <span

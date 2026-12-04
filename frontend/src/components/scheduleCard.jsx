@@ -15,7 +15,13 @@ function formatDuration(startTime, endTime) {
   return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`
 }
 
-function ScheduleCard({ activity, participants, timeZoneId, onViewParticipant }) {
+function ScheduleCard({
+  activity,
+  participants,
+  timeZoneId,
+  onViewParticipant,
+  showParticipants = true,
+}) {
   const { clock, period } = formatEventTimeParts(activity.startTime, timeZoneId)
 
   return (
@@ -31,10 +37,12 @@ function ScheduleCard({ activity, participants, timeZoneId, onViewParticipant })
         <h3>{activity.name}</h3>
         <div className="full-schedule-card__meta">
           <span>{formatEventDate(activity.startTime, timeZoneId)}</span>
-          <span>{participants.length} participant{participants.length === 1 ? '' : 's'}</span>
+          {showParticipants && (
+            <span>{participants.length} participant{participants.length === 1 ? '' : 's'}</span>
+          )}
         </div>
 
-        {participants.length > 0 ? (
+        {!showParticipants ? null : participants.length > 0 ? (
           <ul className="full-schedule-card__participants">
             {participants.map((participant) => (
               <li key={participant.id}>

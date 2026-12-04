@@ -61,19 +61,21 @@ function ParticipantSchedule({
 
       <div className="viewer-screen__content">
         <section className="participant-profile-card">
-          <Avatar participant={participant} />
+          <Avatar participant={participant} size="large" />
           <div className="participant-profile-card__identity">
             <p className="participant-schedule__eyebrow">Individual schedule</p>
             <h2>{participant.name}</h2>
             <p>{participant.team || 'Team not listed'}</p>
           </div>
-          <ParticipantActionsMenu
-            meetCode={meet.meet.code}
-            participantId={participant.id}
-            participantName={participant.name}
-            isFollowed={followedParticipantIds.includes(participant.id)}
-            onToggleParticipant={onToggleParticipant}
-          />
+          <div className="participant-profile-card__menu">
+            <ParticipantActionsMenu
+              meetCode={meet.meet.code}
+              participantId={participant.id}
+              participantName={participant.name}
+              isFollowed={followedParticipantIds.includes(participant.id)}
+              onToggleParticipant={onToggleParticipant}
+            />
+          </div>
         </section>
 
         {activities.length === 0 ? (
@@ -86,6 +88,7 @@ function ParticipantSchedule({
                 activity={activity}
                 participants={[participant]}
                 timeZoneId={meet.meet.timeZoneId}
+                showParticipants={false}
               />
             ))}
           </div>

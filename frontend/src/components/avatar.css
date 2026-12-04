@@ -15,6 +15,12 @@
   font-size: 0.65rem;
 }
 
+.avatar--large {
+  width: 72px;
+  height: 72px;
+  font-size: 1.4rem;
+}
+
 .avatar--rose { background: var(--avatar-rose-bg); color: var(--avatar-rose-text); }
 .avatar--blue { background: var(--avatar-blue-bg); color: var(--avatar-blue-text); }
 .avatar--gold { background: var(--avatar-gold-bg); color: var(--avatar-gold-text); }
