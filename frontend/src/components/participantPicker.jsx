@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './participantPicker.css'
+import Avatar from './avatar'
 
 function ParticipantPicker({
   participants,
@@ -45,6 +46,7 @@ function ParticipantPicker({
 
             return (
               <li key={participant.id}>
+                <Avatar participant={participant} small />
                 <div>
                   <strong>{participant.name}</strong>
                   <span>{participant.team || 'Team not listed'}</span>

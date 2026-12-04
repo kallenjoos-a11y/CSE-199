@@ -1,19 +1,46 @@
 # Event Software — Project Context
 
-**Last Updated:** December 2, 2026
+**Last Updated:** December 4, 2026
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
 
-**Current milestone — Approved December 2, 2026:** Keep the frontend schedule connected to persisted Meet, Event, Participant, and Registration data. Participant following and personalized schedules remain the next viewer feature.
+**Current milestone — Approved December 4, 2026:** Refine the pre-meet entry experience and make participant actions consistent through reusable three-dot menus. The full spectator slice is implemented against persisted Meet, Event, Participant, and Registration data.
 
-**Next action — Approved December 2, 2026:** Refine the viewer UX so My People contains only followed participants, users can find people from the dashboard through an expandable participant picker, and every viewer screen shares the dashboard's layout and navigation. The local Development database contains five seeded meets with ten events, four participants, and registrations each.
+**Next action — Approved December 4, 2026:** Manually review the welcoming join page and participant action menus on desktop and mobile, including share, follow, unfollow, and empty-state behavior. The Development database contains five generated meets plus the exploratory Front Range Fall Classic.
 
 **Deferred:** Image/PDF import, AI extraction, and organizer tools. Revisit these after the viewer experience; there is no active import milestone.
 
-**Last completed — December 2, 2026:** Replaced the basic meet overview with a responsive dashboard containing the meet header, top schedule controls, My People panel, and personalized upcoming schedule. The connected Participant and Registration APIs, session-only following state, My Schedule view, and individual participant schedules remain in place. Authentication remains intentionally deferred.
+**Last completed — December 4, 2026:** Added a welcoming pre-meet join screen with a short explanation, no-account message, and three-step guide. Replaced the dashboard-wide Share My Schedule action with reusable participant menus containing Share schedule and state-aware Follow/Unfollow actions on both My People rows and individual schedules. Followed participant IDs remain persisted per meet in browser localStorage, and shared URL participant IDs take precedence for that visit without overwriting saved selections. Authentication remains intentionally deferred.
 
-**Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, restores the meet through the API, loads all persisted schedule data, and holds session-only followed participant IDs. The dashboard displays participant follow/unfollow controls and a responsive people-left/schedule-right layout; My Schedule filters events through real registrations, and participant names open individual schedules. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Authentication, organizer accounts, and imported schedules are not yet implemented.
+**Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, stores followed participant IDs under a meet-specific localStorage key, restores the meet through the API, and loads shared URLs such as `/meet/D1A1?participants=3,4`. The viewer supports participant search/following, personalized and individual schedules, read-only share links, stable initials avatars, a responsive dashboard, shared navigation, a colored global header, a meet-information banner, and a hamburger side panel. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Authentication, organizer accounts, photo avatars, cross-meet person identity, and imported schedules are not yet implemented.
+
+### Approved individual schedule redesign
+
+**Status: Implemented December 4, 2026**
+
+- Keep the meet-information banner above the individual schedule.
+- Add a large current initials/color avatar, leaving room for a future participant photo.
+- Show the participant's name and team on the participant profile card.
+- Do not show the meet name on the participant profile card; the meet banner already provides that context.
+- Add a three-dot menu to the profile card.
+- The menu contains `Share schedule` and a state-aware `Follow` or `Unfollow` action.
+- Reuse the Option A time-first event cards from Full Schedule for the participant's events.
+- Keep future actions such as sending a good-luck message out of the menu until they are implemented.
+
+### Approved pre-meet entry and participant actions
+
+**Status: Implemented December 4, 2026**
+
+- Use a welcoming join screen before a meet is loaded rather than a bare form.
+- Keep the meet-code form as the primary action and explain that no account is required.
+- Show a short three-step guide: enter a code, choose people, and see a focused schedule.
+- Remove the dashboard-wide `Share My Schedule` button.
+- Give each person a three-dot menu wherever an individual can be managed.
+- Each menu includes `Share schedule` and either `Follow` or `Unfollow` based on the current followed state.
+- Reuse the same menu component on My People rows and individual participant schedules.
+- Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
+- Keep future actions, such as good-luck messages, out of the menu until they are implemented.
 
 **Working agreement:** Propose a manageable change, let the user approve or modify it, then implement, explain, and verify it. Ask before major architectural changes. Keep this status and the roadmap current as milestones are completed.
 
@@ -71,7 +98,7 @@ The dashboard's visual structure becomes the shared shell for the viewer screens
 
 - Product name: **BeThere**.
 - Desktop: My People on the left and a combined chronological schedule of followed participants on the right.
-- Mobile: two primary bottom tabs, My People and Full Schedule.
+- Mobile: compact colored header with a hamburger side panel containing Dashboard, My Schedule, Full Schedule, and Leave Meet.
 - Navy/coral base styling, an event banner, and customizable organizer branding.
 - Consistent participant avatar colors from a coordinated soft palette, with visible names.
 - Individual participant schedules and individual/group share-link UI.
@@ -190,7 +217,7 @@ The parent selects both athletes from the participant list. The app then creates
 
 ### Important implementation detail — Meet, Event, Participant, and Registration connected
 
-The frontend now uses the .NET API for meet lookup and loads persisted events, participants, and registrations for the active meet. Participant following and personalized schedules remain frontend features to implement. If AI importing is resumed later, use the backend for server-side AI access and storage with user approval. AI credentials must stay on the server. Architecture should evolve from demonstrated needs and the 24–36 hour limit; avoid adding layers solely because a larger production system might eventually need them.
+The frontend now uses the .NET API for meet lookup and loads persisted events, participants, and registrations for the active meet. Participant following and personalized schedules are implemented as session-only React behavior. If AI importing is resumed later, use the backend for server-side AI access and storage with user approval. AI credentials must stay on the server. Architecture should evolve from demonstrated needs and the 24–36 hour limit; avoid adding layers solely because a larger production system might eventually need them.
 
 **Development launcher robustness — Proposed / Future:** If it remains relevant, make `scripts/start-dev.sh` resolve the repository root from the script's own location so it can be launched from outside the repository root. This is a development-tooling improvement, not part of the current viewer milestone.
 
@@ -321,11 +348,31 @@ Extract meet details, activity names, times, and locations; include participants
 
 `frontend/src/data/meetData.js` remains as historical mock data, but the current frontend uses the .NET API for meet identity, events, participants, and registrations. Persisted registrations now display participants under their events.
 
-The Development-only backend seeder creates five additional meets with ten events, four participants, and registrations each. It is repeatable and preserves existing records.
+The Development-only backend seeder creates five generated meets with ten events, four participants, and registrations each, plus the realistic exploratory meet `FALL` (`Front Range Fall Classic`) with ten events, four participants, and twelve registrations. It is repeatable and preserves existing records.
 
-The remaining JavaScript mock data is retained for reference. The viewer features not yet implemented are:
+The remaining JavaScript mock data is retained for reference; the active viewer uses API data.
 
-- Followed-participant state and personalized schedules
+## Discussed but Not Yet Implemented
+
+These ideas were discussed in the conversation but are intentionally outside the completed viewer slice:
+
+- Authentication and actual admin-only authorization for participant editing. Participant CRUD exists, but the routes are currently unprotected for development.
+- Organizer accounts and an admin management interface.
+- A `PUT` registration route. Registration changes are currently handled by deleting and recreating the relationship; richer registration details may justify an update route later.
+- Recognizing the same person across separate meets. This was identified as a future idea and deliberately deprioritized.
+- Sharing links, group sharing, organizer branding, and themes.
+- Image/PDF schedule import, AI extraction, webpage/CSV import, and persisted imported schedules.
+- Live updates, results, delays, notifications, and athlete mode.
+- Hosted production persistence. SQLite remains local development storage; PostgreSQL is the likely future hosted provider.
+- Manual browser visual review of the complete responsive and keyboard-accessible viewer flow.
+
+### Approved next sharing/avatar decision
+
+- Share links will be working read-only URLs such as `/meet/D1A1?participants=3,4`.
+- Opening a share link will load the meet through the existing API and select the participant IDs in the URL for the current session.
+- Share links do not add accounts, authentication, server-side saved selections, or cross-device editing.
+- Mock avatars will use stable initials and deterministic colors in the frontend for now.
+- A future photo field can replace the mock avatar presentation, while cross-meet person recognition will require a separate global person identity model; meet-scoped participant IDs are not sufficient for that feature.
 
 ## 10. CSE 199 Scope and Constraints
 
@@ -346,7 +393,7 @@ Scope principles:
 
 ## 11. Development Roadmap
 
-**Priority approved November 30, 2026:** Keep the viewer schedule connected to persisted Meet and Event data, then connect participants and registrations so the personalized schedule can use real relationships. Propose each manageable implementation change for user approval.
+**Priority approved December 2, 2026:** Complete and review the spectator viewer against persisted Meet, Event, Participant, and Registration data before selecting the next feature. Propose each manageable implementation change for user approval.
 
 ### Completed foundation
 
@@ -356,14 +403,16 @@ Scope principles:
 - [x] Check empty/invalid codes, navigation, refresh, and leaving; build and lint passed October 16.
 - [x] Connect meet lookup and the full schedule to the ASP.NET Core API; Development data supplies five seeded meets with ten events each.
 - [x] Add Participant and Registration backend slices, including Development seed data and database constraints.
+- [x] Add the responsive dashboard, participant following/picker/search, personalized schedule, individual participant schedules, shared navigation, meet banner, hamburger menu, and Full Schedule card redesign.
 
 ### Active viewer checklist
 
-- [ ] **1. Responsive visual frame:** BeThere header, event banner, navy/coral styling, desktop navigation, and mobile My People / Full Schedule tabs.
-- [ ] **2. Dashboard appearance:** My People on the left, combined upcoming events on the right, coordinated participant avatars, and consistent reusable schedule cards. Use persisted participants while interactive following is still pending.
-- [ ] **3. Clickable participant names:** Open the selected person's schedule, showing name, team, activity times, locations, a clear way back, and an empty state when they have no activities. Derive the schedule from existing entries rather than copying schedule data.
-- [ ] **4. Search and following:** Add participant search and follow/unfollow; update the combined schedule based on selected participant IDs.
-- [ ] **5. Sharing and themes:** Add visual individual/group sharing UI and organizer branding customization after the core viewer screens. Functional cross-device links are outside the current MVP; organizer management remains deferred.
+- [x] **1. Responsive visual frame:** BeThere header, event banner, navy/coral styling, desktop navigation, and mobile menu navigation.
+- [x] **2. Dashboard appearance:** My People on the left, combined upcoming events on the right, persisted participants, and reusable schedule cards.
+- [x] **3. Clickable participant names:** Open the selected person's schedule with name, team, activity times, locations, and an empty state. Derive the schedule from existing registrations.
+- [x] **4. Search and following:** Add participant search and follow/unfollow; update the combined schedule based on selected participant IDs.
+- [x] **5a. Sharing:** Individual and group share links (`/meet/{code}?participants=...`) and Share schedule actions in participant menus. Shared links are read-only views of persisted data.
+- [ ] **5b. Themes:** Add organizer branding customization after the core viewer screens. Organizer management remains deferred.
 - [ ] **6. Viewer review:** Verify mobile layout, keyboard access, empty states, and the complete join / dashboard / participant schedule / full schedule / leave flow; run build and lint for relevant code changes.
 
 ### Deferred work — revisit after the viewer experience
@@ -372,7 +421,7 @@ Scope principles:
 - Real AI extraction, provider selection, and persisted imported meets.
 - Webpage/CSV imports and broader organizer tools.
 - Delay recalculation, AI interpretation of updates, notifications, and results.
-- Add participant following and personalized schedules using the connected Participant and Registration data. Organizer tools and import features remain deferred.
+- Authentication, organizer authorization, sharing/themes, and import work remain deferred until the viewer review is complete and a new scope decision is made.
 
 ## 12. Learning and Portfolio Goals
 
@@ -471,12 +520,13 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Proposed | Model participant/activity enrollment as a many-to-many relationship. | Participants can join multiple activities and activities can contain multiple participants. |
 | Future / Deferred | Add athlete, organizer, live-status, scoring, notification, and remote-viewing capabilities. | Viewer-first focus restored October 21; image/PDF import is also deferred. |
 | Decided — October 16, 2026 | Use mock data for the current frontend; persist only the joined meet code. | Keep the prototype independent of the API and reload current mock data after refresh. |
-| Decided — October 2026; sharing scope clarified November 16, 2026 | Preserve the approved responsive BeThere design. | Two-column desktop dashboard, two mobile tabs, coordinated avatars, organizer branding, and visual sharing UI. Functional cross-device sharing is not part of the current MVP. |
+| Decided — October 2026; navigation refined December 2, 2026 | Preserve the approved responsive BeThere design. | Two-column desktop dashboard, colored global header, meet-information banner, hamburger navigation on mobile, coordinated avatars, organizer branding, and visual sharing UI. Functional cross-device sharing is not part of the current MVP. |
 | Superseded — October 21, 2026 | Prioritize image/PDF import, editable review, and confirmation before styling. | Initially approved to simplify meet entry; later deferred by the viewer-first decision below. |
 | Deferred — October 21, 2026 | Choose the AI provider, backend integration, and persistent import storage. | Revisit when import work resumes; inspect existing .NET work and get approval before major architectural changes. |
 | Decided — October 21, 2026 (revised) | Apply the approved viewer design first, then make participant names clickable to open individual schedules. | Restore viewer-first focus, keep mock data, and defer AI importing and organizer tools. |
 | Decided — November 16, 2026 | Keep followed-participant selections in session-only React state until API integration exists. | Avoid adding browser persistence that will be replaced by the API-backed approach. |
 | Decided — November 16, 2026 | Use “event” as the user-facing product term. | Keep the product language general while allowing legacy “meet” code to transition later. |
+| Decided — December 4, 2026 | Use a welcoming join screen and per-participant three-dot action menus. | The pre-meet experience should explain the product before asking for a code, while sharing and follow management should stay attached to the person they affect. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 
@@ -522,6 +572,6 @@ When information in this document conflicts with a newer explicit user decision,
 
 ## 18. Current Definition of Success
 
-**Next milestone success:** The viewer interface matches the approved responsive BeThere design: navy/coral styling, event banner, two-column desktop dashboard, two mobile tabs, coordinated participant avatars, and consistent schedule cards. Selecting a participant name opens that person's schedule with name, team, times, locations, and a clear route back. Use existing mock data; imports and organizer tools are deferred.
+**Next milestone success:** The viewer review confirms the responsive BeThere design works: navy/coral styling, global header, meet-information banner, two-column desktop dashboard, mobile menu navigation, participant picker, coordinated participant presentation, consistent schedule cards, and keyboard-accessible flows. Selecting a participant opens that person's schedule with name, team, times, and locations. Imports, organizer tools, and authentication remain deferred.
 
 **Overall MVP success:** The project has a successful MVP when a spectator can enter a valid event code, load an event through the .NET API from real persisted sample data, view its complete schedule, select one or more participants for the current session, and see a personalized schedule with the relevant times and locations—and when the developer can explain how and why the system works. Functional cross-device sharing is not required for this MVP.

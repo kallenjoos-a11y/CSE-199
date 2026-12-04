@@ -59,6 +59,10 @@
   gap: var(--space-6);
 }
 
+.dashboard__share {
+  justify-self: end;
+}
+
 .dashboard__people .participant-list {
   position: sticky;
   top: var(--space-4);

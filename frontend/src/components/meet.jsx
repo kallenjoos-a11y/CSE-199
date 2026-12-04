@@ -10,7 +10,6 @@ function Meet({
   followedParticipantIds,
   onFollowedParticipantIdsChange,
   onViewDashboard,
-  onLeave,
   onViewFullSchedule,
   onViewMySchedule,
   onViewParticipant,
@@ -65,6 +64,7 @@ function Meet({
         <aside className="dashboard__people">
           <ParticipantList
             participants={followedParticipants}
+            meetCode={meet.meet.code}
             followedParticipantIds={followedParticipantIds}
             onToggleParticipant={handleToggleParticipant}
             onViewParticipant={onViewParticipant}
@@ -141,9 +141,6 @@ function Meet({
         </main>
       </div>
 
-      <button type="button" className="dashboard__leave" onClick={onLeave}>
-        Leave meet
-      </button>
     </section>
   )
 }
