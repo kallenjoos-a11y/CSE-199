@@ -1,19 +1,5 @@
 import Avatar from './avatar'
-
-function formatActivityTime(startTime) {
-  return new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(startTime))
-}
-
-function formatActivityDate(startTime) {
-  return new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  }).format(new Date(startTime))
-}
+import { formatEventDate, formatEventTimeParts } from '../utils/formatMeetTime'
 
 function formatDuration(startTime, endTime) {
   if (!endTime) return 'Time TBD'
@@ -29,11 +15,14 @@ function formatDuration(startTime, endTime) {
   return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`
 }
 
-function ScheduleCard({ activity, participants, onViewParticipant }) {
+function ScheduleCard({ activity, participants, timeZoneId, onViewParticipant }) {
+  const { clock, period } = formatEventTimeParts(activity.startTime, timeZoneId)
+
   return (
     <article className="full-schedule-card">
       <time className="full-schedule-card__time" dateTime={activity.startTime}>
-        <strong>{formatActivityTime(activity.startTime)}</strong>
+        <strong>{clock}</strong>
+        <span className="full-schedule-card__period">{period}</span>
         <span>{formatDuration(activity.startTime, activity.endTime)}</span>
       </time>
 
@@ -41,7 +30,7 @@ function ScheduleCard({ activity, participants, onViewParticipant }) {
         <p className="full-schedule-card__location">{activity.location}</p>
         <h3>{activity.name}</h3>
         <div className="full-schedule-card__meta">
-          <span>{formatActivityDate(activity.startTime)}</span>
+          <span>{formatEventDate(activity.startTime, timeZoneId)}</span>
           <span>{participants.length} participant{participants.length === 1 ? '' : 's'}</span>
         </div>
 

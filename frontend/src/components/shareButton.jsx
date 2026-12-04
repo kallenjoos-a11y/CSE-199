@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { buildScheduleShareUrl } from '../utils/shareLinks'
 import './shareButton.css'
 
-function ShareButton({ meetCode, participantIds, label = 'Share Schedule' }) {
+function ShareButton({ meetCode, participantIds, label = 'Share schedule' }) {
   const [status, setStatus] = useState('')
   const shareUrl = buildScheduleShareUrl(meetCode, participantIds)
 

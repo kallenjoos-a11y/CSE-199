@@ -20,7 +20,7 @@ async function joinMeet(user, code = 'FALL') {
 }
 
 async function followFromPicker(user, participantName) {
-  await user.click(screen.getAllByRole('button', { name: /Find People|Add People/ })[0])
+  await user.click(screen.getAllByRole('button', { name: /Find people|Add people/ })[0])
   const picker = screen.getByRole('region', { name: 'Find people' })
   const row = within(picker).getByText(participantName).closest('li')
   await user.click(within(row).getByRole('button', { name: 'Follow' }))
@@ -127,7 +127,7 @@ describe('following participants', () => {
     await joinMeet(user)
     await followFromPicker(user, 'Maya Lopez')
 
-    await user.click(screen.getByRole('button', { name: 'Open participant options' }))
+    await user.click(screen.getByRole('button', { name: 'Options for Maya Lopez' }))
     await user.click(screen.getByRole('button', { name: 'Unfollow' }))
 
     expect(screen.getByText('You are not following anyone yet.')).toBeInTheDocument()
@@ -139,7 +139,7 @@ describe('following participants', () => {
     const user = renderApp()
     await joinMeet(user)
 
-    await user.click(screen.getAllByRole('button', { name: 'Find People' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Find people' })[0])
     const picker = screen.getByRole('region', { name: 'Find people' })
     await user.type(within(picker).getByLabelText('Search participants'), 'aurora')
 
@@ -193,7 +193,7 @@ describe('browsing schedules', () => {
     )
     await user.click(screen.getByRole('button', { name: /Theo Park/ }))
 
-    await user.click(screen.getByRole('button', { name: 'Open participant options' }))
+    await user.click(screen.getByRole('button', { name: 'Options for Theo Park' }))
     await user.click(screen.getByRole('button', { name: 'Follow' }))
 
     expect(JSON.parse(localStorage.getItem(FOLLOWED_KEY))).toEqual([12])
@@ -250,7 +250,7 @@ describe('returning to a meet', () => {
     await joinMeet(user)
 
     await user.click(screen.getByRole('button', { name: 'Open meet menu' }))
-    await user.click(screen.getByRole('button', { name: 'Leave Meet' }))
+    await user.click(screen.getByRole('button', { name: 'Leave meet' }))
 
     expect(screen.getByRole('button', { name: 'Join meet' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/')

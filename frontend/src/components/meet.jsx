@@ -44,10 +44,15 @@ function Meet({
     )
 
   function formatActivityTime(startTime) {
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(startTime))
+    const options = { dateStyle: 'medium', timeStyle: 'short' }
+    try {
+      return new Intl.DateTimeFormat('en-US', {
+        ...options,
+        timeZone: meet.meet.timeZoneId,
+      }).format(new Date(startTime))
+    } catch {
+      return new Intl.DateTimeFormat('en-US', options).format(new Date(startTime))
+    }
   }
 
   return (
@@ -75,7 +80,7 @@ function Meet({
             className="dashboard__people-action"
             onClick={() => setIsPickerOpen((isOpen) => !isOpen)}
           >
-            {followedParticipants.length > 0 ? 'Add People' : 'Find People'}
+            {followedParticipants.length > 0 ? 'Add people' : 'Find people'}
           </button>
           {isPickerOpen && (
             <ParticipantPicker
@@ -103,7 +108,7 @@ function Meet({
                 type="button"
                 onClick={() => setIsPickerOpen(true)}
               >
-                Find People
+                Find people
               </button>
             </div>
           ) : upcomingActivities.length === 0 ? (

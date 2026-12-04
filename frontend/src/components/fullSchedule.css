@@ -13,6 +13,10 @@
 }
 
 .full-schedule-card__time {
+  overflow-wrap: normal;
+}
+
+.full-schedule-card__time {
   display: grid;
   align-content: start;
   justify-items: center;
@@ -26,6 +30,15 @@
 .full-schedule-card__time strong {
   font-size: 1.2rem;
   line-height: 1.1;
+  white-space: nowrap;
+}
+
+.full-schedule-card__time .full-schedule-card__period {
+  margin-top: calc(var(--space-1) * -1);
+  color: var(--color-navy);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .full-schedule-card__time span {
@@ -101,6 +114,10 @@
 
   .full-schedule-card__time {
     padding-right: var(--space-3);
+  }
+
+  .full-schedule-card__time span {
+    white-space: nowrap;
   }
 
   .full-schedule-card__time strong {

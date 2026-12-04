@@ -12,9 +12,7 @@
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-navy);
-  font-size: 1.1rem;
-  letter-spacing: 0.1em;
-  line-height: 1;
+  line-height: 0;
 }
 
 .participant-actions-menu__button:hover,

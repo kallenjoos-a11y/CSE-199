@@ -59,9 +59,9 @@
 }
 
 .participant-picker__items li {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2);
   border-radius: var(--radius-control);

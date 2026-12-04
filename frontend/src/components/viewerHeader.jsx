@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import useDismissable from '../hooks/useDismissable'
+import { formatMeetDates } from '../utils/formatMeetTime'
 import './viewerHeader.css'
 
 export function ViewerNavigation({
@@ -10,6 +12,11 @@ export function ViewerNavigation({
   onLeave,
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const menuButtonRef = useRef(null)
+  const closeMenu = useCallback(() => setIsMenuOpen(false), [])
+
+  // The scrim already handles outside clicks; this adds Escape and focus return.
+  useDismissable(isMenuOpen, closeMenu, null, menuButtonRef)
 
   function navigate(action) {
     setIsMenuOpen(false)
@@ -45,6 +52,7 @@ export function ViewerNavigation({
         </button>
 
         <button
+          ref={menuButtonRef}
           type="button"
           className="viewer-navigation__menu-button"
           aria-expanded={isMenuOpen}
@@ -89,7 +97,7 @@ export function ViewerNavigation({
             </nav>
 
             <button type="button" className="viewer-menu__leave" onClick={onLeave}>
-              Leave Meet
+              Leave meet
             </button>
           </aside>
         </>
@@ -106,7 +114,7 @@ function ViewerHeader({ meet }) {
         <h1>{meet.meet.name}</h1>
       </div>
       <dl className="meet-banner__details">
-        <div><dt>Date</dt><dd>{meet.meet.date}</dd></div>
+        <div><dt>Date</dt><dd>{formatMeetDates(meet.meet.date, meet.meet.endDate)}</dd></div>
         <div><dt>Location</dt><dd>{meet.meet.venue}</dd></div>
         <div><dt>Meet code</dt><dd>{meet.meet.code}</dd></div>
       </dl>

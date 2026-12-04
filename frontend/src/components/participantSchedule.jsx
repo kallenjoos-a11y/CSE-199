@@ -70,6 +70,7 @@ function ParticipantSchedule({
           <ParticipantActionsMenu
             meetCode={meet.meet.code}
             participantId={participant.id}
+            participantName={participant.name}
             isFollowed={followedParticipantIds.includes(participant.id)}
             onToggleParticipant={onToggleParticipant}
           />
@@ -84,6 +85,7 @@ function ParticipantSchedule({
                 key={activity.id}
                 activity={activity}
                 participants={[participant]}
+                timeZoneId={meet.meet.timeZoneId}
               />
             ))}
           </div>
