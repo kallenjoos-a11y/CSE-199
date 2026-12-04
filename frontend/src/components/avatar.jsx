@@ -1,6 +1,5 @@
 import './avatar.css'
-
-const AVATAR_COLORS = ['rose', 'blue', 'gold', 'sage', 'lavender']
+import { getAvatarColor } from '../utils/avatarColor'
 
 function getAvatarInitials(name) {
   const words = name.trim().split(/\s+/).filter(Boolean)
@@ -13,14 +12,6 @@ function getAvatarInitials(name) {
     .slice(0, 2)
     .map((word) => word[0].toUpperCase())
     .join('')
-}
-
-function getAvatarColor(participant) {
-  const seed = `${participant.id}-${participant.name}`
-    .split('')
-    .reduce((total, character) => total + character.charCodeAt(0), 0)
-
-  return AVATAR_COLORS[seed % AVATAR_COLORS.length]
 }
 
 function Avatar({ participant, small = false, size }) {

@@ -183,6 +183,21 @@ describe('browsing schedules', () => {
     expect(eventNamesOnScreen()).toEqual(['Shot Put'])
   })
 
+  it('returns to the schedule it was opened from with the back link', async () => {
+    installFakeApi()
+    const user = renderApp()
+    await joinMeet(user)
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Meet views' }))
+        .getByRole('button', { name: 'Full Schedule' })
+    )
+    await user.click(screen.getByRole('button', { name: /Theo Park/ }))
+
+    await user.click(screen.getByRole('button', { name: /^Back to Full Schedule/ }))
+
+    expect(screen.getByRole('heading', { name: 'Full Schedule' })).toBeInTheDocument()
+  })
+
   it('follows a participant from their individual schedule', async () => {
     installFakeApi()
     const user = renderApp()
