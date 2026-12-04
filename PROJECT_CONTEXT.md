@@ -411,7 +411,8 @@ Scope principles:
 - [x] **2. Dashboard appearance:** My People on the left, combined upcoming events on the right, persisted participants, and reusable schedule cards.
 - [x] **3. Clickable participant names:** Open the selected person's schedule with name, team, activity times, locations, and an empty state. Derive the schedule from existing registrations.
 - [x] **4. Search and following:** Add participant search and follow/unfollow; update the combined schedule based on selected participant IDs.
-- [ ] **5. Sharing and themes:** Add visual individual/group sharing UI and organizer branding customization after the core viewer screens. Functional cross-device links are outside the current MVP; organizer management remains deferred.
+- [x] **5a. Sharing:** Individual and group share links (`/meet/{code}?participants=...`) and Share schedule actions in participant menus. Shared links are read-only views of persisted data.
+- [ ] **5b. Themes:** Add organizer branding customization after the core viewer screens. Organizer management remains deferred.
 - [ ] **6. Viewer review:** Verify mobile layout, keyboard access, empty states, and the complete join / dashboard / participant schedule / full schedule / leave flow; run build and lint for relevant code changes.
 
 ### Deferred work — revisit after the viewer experience
