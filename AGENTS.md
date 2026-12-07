@@ -20,7 +20,8 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/api/meetApi.js` — frontend API calls.
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
-- `tasks/` — concise task records, currently through `T-024`.
+- `tasks/` — concise task records.
+- `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 
 ## Current architecture
 

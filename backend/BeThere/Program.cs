@@ -24,7 +24,25 @@ var app = builder.Build();
 
 app.MapControllers();
 
-if (app.Environment.IsDevelopment())
+// Home-server hosting: when a built frontend has been copied into wwwroot
+// (scripts/home-server/deploy.sh does this), the API also serves the React app,
+// so one process on one port serves the whole site. In development there is no
+// wwwroot, so this is skipped and Vite serves the frontend as before.
+if (app.Environment.WebRootFileProvider.GetFileInfo("index.html").Exists)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
+    // Unknown API paths stay real 404s instead of returning the React page.
+    app.MapFallback("/bt/{**path}", () => Results.NotFound());
+
+    // Any other path (such as /meet/FALL) loads the React app, which reads the URL.
+    app.MapFallbackToFile("index.html");
+}
+
+// Development always migrates and seeds. A test server can opt in with
+// "SeedDemoData": true (the home-server service sets it) so it has demo meets.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("SeedDemoData"))
 {
     using IServiceScope scope = app.Services.CreateScope();
     MeetDbContext context = scope.ServiceProvider
