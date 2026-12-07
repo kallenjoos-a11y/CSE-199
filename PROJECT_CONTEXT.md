@@ -42,6 +42,17 @@
 - Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
 - Keep future actions, such as good-luck messages, out of the menu until they are implemented.
 
+### Approved live event alerts (in-app first)
+
+**Status: Implemented December 7, 2026 (T-033)**
+
+- Notifications are now in scope, starting with in-app alerts. Full web push is the planned next step, followed later by organizer-driven live status.
+- A followed participant's event is "starting soon" within 10 minutes of its start and "live" from start to end (15 minutes when no end time is set).
+- Schedule cards show Live now / Starts in N min badges, and an alert strip above the meet banner lists followed people's current events.
+- "Turn on alerts" on the dashboard asks for browser notification permission and then sends one notification per event and status while BeThere is open. The setting is stored per meet in localStorage.
+- A service worker and web app manifest are in place so web push and iPhone home-screen installs can build on this work.
+- Email and SMS are not planned because they would require contact details and conflict with "no account required".
+
 **Working agreement:** Propose a manageable change, let the user approve or modify it, then implement, explain, and verify it. Ask before major architectural changes. Keep this status and the roadmap current as milestones are completed.
 
 ## Approved Next Viewer UX Plan

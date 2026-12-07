@@ -9,12 +9,14 @@ import './meet.css'
 
 function Meet({
   meet,
+  now = null,
   followedParticipantIds,
   onFollowedParticipantIdsChange,
   onViewDashboard,
   onViewFullSchedule,
   onViewMySchedule,
   onViewParticipant,
+  alertsToggle = null,
 }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false)
 
@@ -88,7 +90,10 @@ function Meet({
               <p className="dashboard__eyebrow">Personalized view</p>
               <h2>Upcoming Schedule</h2>
             </div>
-            <span>{upcomingActivities.length} events</span>
+            <div className="dashboard__section-actions">
+              {alertsToggle}
+              <span>{upcomingActivities.length} events</span>
+            </div>
           </div>
 
           {followedIds.size === 0 ? (
@@ -119,6 +124,7 @@ function Meet({
                 return (
                   <ScheduleCard
                     key={activity.id}
+                    now={now}
                     activity={activity}
                     participants={participantsInActivity}
                     timeZoneId={meet.meet.timeZoneId}

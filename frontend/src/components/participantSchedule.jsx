@@ -7,6 +7,7 @@ import ParticipantActionsMenu from './participantActionsMenu'
 
 function ParticipantSchedule({
   meet,
+  now = null,
   participantId,
   returnView,
   onBack,
@@ -77,6 +78,7 @@ function ParticipantSchedule({
             {activities.map((activity) => (
               <ScheduleCard
                 key={activity.id}
+                now={now}
                 activity={activity}
                 participants={[participant]}
                 timeZoneId={meet.meet.timeZoneId}
