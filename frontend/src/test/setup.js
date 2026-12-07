@@ -10,3 +10,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
+
+// jsdom does not implement scrolling; navigation scrolls new views to the top.
+window.scrollTo = () => {}

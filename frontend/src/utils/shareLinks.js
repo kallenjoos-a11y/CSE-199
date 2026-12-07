@@ -1,6 +1,7 @@
+import { parseRoute } from './routes'
+
 export function getMeetCodeFromUrl() {
-  const match = window.location.pathname.match(/^\/meet\/([^/]+)$/)
-  return match ? decodeURIComponent(match[1]) : null
+  return parseRoute(window.location.pathname).meetCode
 }
 
 export function getSharedParticipantIds() {
