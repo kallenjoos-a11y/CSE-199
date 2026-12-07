@@ -247,6 +247,57 @@ git checkout -- .               # discard the edits
 
 If you ever change the service settings in `install-service.sh` itself, run `./scripts/home-server/install-service.sh` again to rewrite the service.
 
+## The database
+
+BeThere on the laptop uses one SQLite file:
+
+```
+~/bethere/data/bethere.db
+```
+
+(SQLite may also keep two helper files next to it, `bethere.db-wal` and `bethere.db-shm`. Treat the three as one unit.) It's outside the code folder and outside `~/bethere/app` on purpose, so `deploy.sh` never touches it: updates keep your meets, people and registrations. When an update adds a database change (a new EF Core migration), the service applies it to this file automatically on its next start.
+
+It's completely separate from the database on your Mac (`backend/BeThere/bethere.db` in your clone). Changes on one don't show up on the other.
+
+### Backing it up
+
+Stop the service for a moment so the copy is consistent, copy the files, and start it again:
+
+```bash
+mkdir -p ~/bethere/backups
+sudo systemctl stop bethere
+cp ~/bethere/data/bethere.db* ~/bethere/backups/
+sudo systemctl start bethere
+```
+
+To keep several, put the date in the folder name instead, for example `~/bethere/backups/$(date +%F)/` (create it with `mkdir -p` first). To restore, stop the service, copy the files back into `~/bethere/data/`, and start it.
+
+### Copying your Mac's database to the laptop
+
+Use this if you want the laptop to have exactly what you have on your Mac, such as a test meet you made there. **It replaces everything in the laptop's database.**
+
+1. On the laptop, turn on SSH once so the Mac can copy files to it: `sudo apt install -y openssh-server`.
+2. On your Mac, stop `./scripts/start-dev.sh` (Ctrl+C), so the database is fully saved to `bethere.db`.
+3. On the laptop, stop BeThere and move the old database aside, just in case:
+
+   ```bash
+   sudo systemctl stop bethere
+   mkdir -p ~/bethere/backups/before-mac-copy
+   mv ~/bethere/data/bethere.db* ~/bethere/backups/before-mac-copy/
+   ```
+
+4. On your Mac, from your `CSE-199` folder, copy the file over Tailscale. Replace `kallen` with your laptop username and `hp-laptop` with the laptop's Tailscale name (shown by `tailscale status`):
+
+   ```bash
+   scp backend/BeThere/bethere.db kallen@hp-laptop:~/bethere/data/bethere.db
+   ```
+
+   The Mac needs Tailscale installed and switched on for the name to work.
+
+5. On the laptop, start BeThere again: `sudo systemctl start bethere`.
+
+If the Mac database is behind on migrations, the laptop upgrades it on start. If the demo meets are missing from it, they're added back.
+
 ## Troubleshooting
 
 | Problem | Try this |
