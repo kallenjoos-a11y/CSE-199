@@ -21,7 +21,8 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-031`.
+- `tasks/` — concise task records, currently through `T-034`.
+- `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 
 ## Current architecture
 
