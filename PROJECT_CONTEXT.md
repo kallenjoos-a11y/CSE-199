@@ -1,28 +1,48 @@
 # Event Software — Project Context
 
-**Last Updated:** December 4, 2026
+**Last Updated:** December 4, 2026 (through `T-031`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
 
-**Current milestone — Approved December 4, 2026:** Refine the pre-meet entry experience and make participant actions consistent through reusable three-dot menus. The full spectator slice is implemented against persisted Meet, Event, Participant, and Registration data.
+**Current milestone — Approved December 4, 2026:** Polish the spectator viewer from the December 4 design review: consistent schedule cards, a distinct individual schedule header, browser history that keeps the spectator's place, and a compact phone banner. The full spectator slice is implemented against persisted Meet, Event, Participant, and Registration data.
 
-**Next action — Approved December 4, 2026:** Manually review the welcoming join page and participant action menus on desktop and mobile, including share, follow, unfollow, and empty-state behavior. The Development database contains five generated meets plus the exploratory Front Range Fall Classic.
+**Next action:** Manually review the viewer on desktop and on a phone, especially browser Back/Forward/reload on every screen, share links, and the compact phone banner. Then choose the next explicitly approved product milestone. The Development database contains five generated meets plus the exploratory Front Range Fall Classic (`FALL`).
 
 **Deferred:** Image/PDF import, AI extraction, and organizer tools. Revisit these after the viewer experience; there is no active import milestone.
 
-**Last completed — December 4, 2026:** Added a welcoming pre-meet join screen with a short explanation, no-account message, and three-step guide. Replaced the dashboard-wide Share My Schedule action with reusable participant menus containing Share schedule and state-aware Follow/Unfollow actions on both My People rows and individual schedules. Followed participant IDs remain persisted per meet in browser localStorage, and shared URL participant IDs take precedence for that visit without overwriting saved selections. Authentication remains intentionally deferred.
+**Last completed — December 4, 2026:**
 
-**Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, stores followed participant IDs under a meet-specific localStorage key, restores the meet through the API, and loads shared URLs such as `/meet/D1A1?participants=3,4`. The viewer supports participant search/following, personalized and individual schedules, read-only share links, stable initials avatars, a responsive dashboard, shared navigation, a colored global header, a meet-information banner, and a hamburger side panel. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Authentication, organizer accounts, photo avatars, cross-meet person identity, and imported schedules are not yet implemented.
+- `T-024`: Automated tests. xUnit API tests (`backend/BeThere.Tests/`, in-memory SQLite from the migrations) and Vitest + React Testing Library spectator-flow tests against a fake API.
+- `T-025`: Viewer polish pass. Event times use the meet's time zone, the banner shows a formatted date, and smaller visual and behavior fixes from the UI review.
+- `T-026`: The shared time-first `ScheduleCard` is used everywhere events are listed, including the dashboard; individual schedules no longer repeat the person's own chip.
+- `T-027`: A fresh clone runs. Development startup applies migrations before seeding, and local database files and `bin/`/`obj/` output are no longer tracked.
+- `T-028`: Individual schedules replace the full meet banner with a back-link breadcrumb (meet name, date, venue) and a centered athlete hero tinted in the participant's avatar color.
+- `T-029`: Every screen inside a meet has its own address (`/meet/CODE`, `/meet/CODE/my-schedule`, `/meet/CODE/schedule`, `/meet/CODE/people/ID`), so browser Back, Forward, and reload keep the spectator's place. Share links are unchanged.
+- `T-030`: On phones the meet banner collapses to the meet name, one "date · venue" line, and a meet-code chip (about 86px tall instead of about 340px). Desktop is unchanged.
+
+**Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, stores followed participant IDs under a meet-specific localStorage key, restores the meet through the API, and loads shared URLs such as `/meet/FALL?participants=3,4`. The current screen comes from the address bar through a small hand-written router (`frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js`). The viewer supports participant search/following, personalized and individual schedules, read-only share links, stable initials avatars, a responsive dashboard, shared navigation, a colored global header, a meet-information banner (compact on phones), a breadcrumb and athlete hero on individual schedules, and a hamburger side panel. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Automated tests cover the API and the main spectator flows. Authentication, organizer accounts, photo avatars, cross-meet person identity, and imported schedules are not yet implemented.
+
+### Approved navigation and phone banner
+
+**Status: Implemented December 4, 2026 (`T-029`, `T-030`)**
+
+- Each screen inside a meet has its own address: `/meet/CODE` (Dashboard), `/meet/CODE/my-schedule`, `/meet/CODE/schedule` (Full Schedule), and `/meet/CODE/people/ID` (one participant).
+- Moving between screens adds a browser history entry. Joining and leaving a meet replace the current entry, so Back from the dashboard leaves the app and Back after leaving cannot reopen the meet.
+- Reload reopens the same screen and person. The screen a participant was opened from is saved with the history entry, so the breadcrumb's Back keeps its label after a reload; opened directly, it goes to the Dashboard.
+- Share links keep their form (`/meet/CODE?participants=3,4`). A fresh share link opens My Schedule; during a shared visit `?participants=` stays in the address across screens.
+- Unknown pages, participants who are not in the meet, and addresses from another meet are replaced with the correct address. An unknown meet code shows the join screen with a message.
+- Routing is hand-written (about 100 lines) instead of using React Router, because there are only five addresses and the code is meant to be readable while learning. Switching to React Router later only touches those two files and `App.jsx`.
+- On phones the meet banner shows the meet name, one "date · venue" line, and a meet-code chip. Desktop keeps the full banner.
 
 ### Approved individual schedule redesign
 
-**Status: Implemented December 4, 2026**
+**Status: Implemented December 4, 2026; header revised by `T-028`**
 
-- Keep the meet-information banner above the individual schedule.
+- ~~Keep the meet-information banner above the individual schedule.~~ Replaced in `T-028`: individual schedules show a compact back-link breadcrumb (meet name, date, venue) instead of the full meet banner, and the profile card is a centered athlete hero tinted in the participant's avatar color.
 - Add a large current initials/color avatar, leaving room for a future participant photo.
 - Show the participant's name and team on the participant profile card.
-- Do not show the meet name on the participant profile card; the meet banner already provides that context.
+- Do not show the meet name on the participant profile card; the breadcrumb already provides that context.
 - Add a three-dot menu to the profile card.
 - The menu contains `Share schedule` and a state-aware `Follow` or `Unfollow` action.
 - Reuse the Option A time-first event cards from Full Schedule for the participant's events.
@@ -375,6 +395,7 @@ These ideas were discussed in the conversation but are intentionally outside the
 - Image/PDF schedule import, AI extraction, webpage/CSV import, and persisted imported schedules.
 - Live updates, results, delays, notifications, and athlete mode.
 - Hosted production persistence. SQLite remains local development storage; PostgreSQL is the likely future hosted provider.
+- Hosting the frontend. Whatever host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload (the Vite dev and preview servers already do this).
 - Manual browser visual review of the complete responsive and keyboard-accessible viewer flow.
 
 ### Approved next sharing/avatar decision
@@ -424,6 +445,8 @@ Scope principles:
 - [x] **4. Search and following:** Add participant search and follow/unfollow; update the combined schedule based on selected participant IDs.
 - [x] **5a. Sharing:** Individual and group share links (`/meet/{code}?participants=...`) and Share schedule actions in participant menus. Shared links are read-only views of persisted data.
 - [ ] **5b. Themes:** Add organizer branding customization after the core viewer screens. Organizer management remains deferred.
+- [x] **5c. Viewer polish (`T-025` to `T-030`):** Meet time zones, consistent schedule cards, breadcrumb and athlete hero on individual schedules, Back/Forward/reload through addresses, and a compact phone banner.
+- [x] **5d. Automated tests (`T-024`):** API tests and spectator-flow tests; run them with every change.
 - [ ] **6. Viewer review:** Verify mobile layout, keyboard access, empty states, and the complete join / dashboard / participant schedule / full schedule / leave flow; run build and lint for relevant code changes.
 
 ### Deferred work — revisit after the viewer experience
@@ -538,6 +561,9 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Decided — November 16, 2026 | Keep followed-participant selections in session-only React state until API integration exists. | Avoid adding browser persistence that will be replaced by the API-backed approach. |
 | Decided — November 16, 2026 | Use “event” as the user-facing product term. | Keep the product language general while allowing legacy “meet” code to transition later. |
 | Decided — December 4, 2026 | Use a welcoming join screen and per-participant three-dot action menus. | The pre-meet experience should explain the product before asking for a code, while sharing and follow management should stay attached to the person they affect. |
+| Decided — December 4, 2026 (`T-028`) | Individual schedules use a back-link breadcrumb and an athlete hero instead of the full meet banner. | The full banner repeated the dashboard and competed with the person; chosen from four mockups (options C and D combined). |
+| Decided — December 4, 2026 (`T-029`) | Put each viewer screen in the URL using a small hand-written router instead of React Router. | Back, Forward, and reload should keep the spectator's place. Five addresses do not justify a library, and readable history code supports the learning goal. Revisit if pages multiply. |
+| Decided — December 4, 2026 (`T-030`) | Use a compact meet banner on phones; keep the full banner on desktop. | On a phone the full banner took about 40% of the first screen; people and schedules matter more there. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 
