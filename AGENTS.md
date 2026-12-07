@@ -20,7 +20,8 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/api/meetApi.js` — frontend API calls.
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
-- `tasks/` — concise task records.
+- `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
+- `tasks/` — concise task records, currently through `T-034`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 
 ## Current architecture
@@ -62,15 +63,17 @@ The frontend currently:
 - Loads a meet by code through the API, then loads its events, participants, and registrations.
 - Restores the active meet code from `localStorage`.
 - Stores followed participant IDs per meet in `localStorage`.
+- Gives every screen inside a meet its own address (`/meet/CODE`, `/meet/CODE/my-schedule`, `/meet/CODE/schedule`, `/meet/CODE/people/ID`) so browser Back, Forward, and reload keep the spectator's place. Joining and leaving replace the history entry instead of adding one.
 - Supports shareable read-only URLs such as `/meet/FALL?participants=3,4`.
 - Gives shared URL participant IDs precedence for that visit without overwriting saved local follow choices.
-- Shows a responsive BeThere header, meet-information banner, desktop navigation, and mobile hamburger panel.
+- Shows a responsive BeThere header, meet-information banner (compact on phones), desktop navigation, and mobile hamburger panel.
 - Shows a dashboard with My People and a personalized upcoming schedule.
 - Provides an expandable participant picker with search and direct Follow/Following controls.
 - Shows a reusable full schedule with time-first event cards.
-- Opens individual participant schedules with a large stable initials avatar, name, team, schedule cards, and a three-dot actions menu.
+- Opens individual participant schedules with a back-link breadcrumb (instead of the full meet banner), an athlete hero tinted in the participant's avatar color, name, team, schedule cards, and a three-dot actions menu.
 - Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
 - Uses reusable participant three-dot menus on My People rows and individual schedules. Each menu contains Share schedule and state-aware Follow/Unfollow actions.
+- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js` while the app is open. Timing rules live in `frontend/src/utils/eventAlerts.js`; full web push is the planned next step.
 - Uses a welcoming pre-meet join screen with a meet-code form, “No account required” message, and three-step explanation.
 
 Important frontend files include:
@@ -96,7 +99,8 @@ Important frontend files include:
 - Do not add organizer tools, participant identity across separate meets, AI/PDF/image schedule import, live updates, results, notifications, or athlete mode without an explicit scope decision.
 - Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
 - Keep participant management and sharing attached to the participant through the three-dot menu rather than restoring a dashboard-wide “Share My Schedule” button.
-- The individual schedule profile card should not repeat the meet name; the meet banner already provides that context.
+- The individual schedule profile card should not repeat the meet name; the breadcrumb already provides that context.
+- Keep routing hand-written in `routes.js`/`useRoute.js` unless the user approves adding a router library.
 - Future actions such as “send good luck message” should stay out of the menu until implemented.
 - The user values learning and ownership. Explain important implementation choices and tradeoffs, but do not overwhelm them with unnecessary architecture.
 
@@ -145,4 +149,4 @@ Do not install dependencies or launch services unless the approved task requires
 
 ## Current handoff status
 
-The latest completed task is `T-024`: automated backend API tests and frontend spectator-flow tests. Backend build and tests, frontend lint, build, and tests passed. The next sensible activity is manual desktop/mobile review of the join page and participant menus (from `T-023`), followed by the next explicitly approved product milestone.
+The latest completed tasks are `T-029` (views in the URL so Back, Forward, and reload keep your place), `T-030` (compact meet banner on phones), and `T-031` (documentation brought current). Backend build and tests, frontend lint, build, and tests passed. The next sensible activity is manual desktop/phone review of browser history behavior and the compact banner, followed by the next explicitly approved product milestone.

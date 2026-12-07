@@ -103,7 +103,15 @@
   margin-top: var(--space-1);
 }
 
-.dashboard__section-heading > span {
+.dashboard__section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.dashboard__section-actions > span {
   color: var(--color-muted);
   white-space: nowrap;
 }

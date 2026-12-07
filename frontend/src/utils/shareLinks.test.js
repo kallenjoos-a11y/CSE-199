@@ -20,11 +20,19 @@ describe('getMeetCodeFromUrl', () => {
     expect(getMeetCodeFromUrl()).toBe('AB CD')
   })
 
-  it('returns null on other pages', () => {
+  it('reads the code from any page inside a meet', () => {
+    visit('/meet/FALL/schedule')
+    expect(getMeetCodeFromUrl()).toBe('FALL')
+
+    visit('/meet/FALL/people/12')
+    expect(getMeetCodeFromUrl()).toBe('FALL')
+  })
+
+  it('returns null outside a meet', () => {
     visit('/')
     expect(getMeetCodeFromUrl()).toBeNull()
 
-    visit('/meet/FALL/extra')
+    visit('/about')
     expect(getMeetCodeFromUrl()).toBeNull()
   })
 })

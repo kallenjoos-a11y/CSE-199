@@ -1,5 +1,7 @@
 import Avatar from './avatar'
 import { formatEventDate, formatEventTimeParts } from '../utils/formatMeetTime'
+import { getEventStatus } from '../utils/eventAlerts'
+import { EventStatusBadge } from './liveAlertsBanner'
 
 function formatDuration(startTime, endTime) {
   if (!endTime) return 'Time TBD'
@@ -21,11 +23,15 @@ function ScheduleCard({
   timeZoneId,
   onViewParticipant,
   showParticipants = true,
+  now = null,
 }) {
   const { clock, period } = formatEventTimeParts(activity.startTime, timeZoneId)
+  const status = now === null ? null : getEventStatus(activity, now)
 
   return (
-    <article className="full-schedule-card">
+    <article
+      className={`full-schedule-card${status ? ` full-schedule-card--${status}` : ''}`}
+    >
       <time className="full-schedule-card__time" dateTime={activity.startTime}>
         <strong>{clock}</strong>
         <span className="full-schedule-card__period">{period}</span>
@@ -36,6 +42,7 @@ function ScheduleCard({
         <p className="full-schedule-card__location">{activity.location}</p>
         <h3>{activity.name}</h3>
         <div className="full-schedule-card__meta">
+          <EventStatusBadge activity={activity} status={status} now={now} />
           <span>{formatEventDate(activity.startTime, timeZoneId)}</span>
           {showParticipants && (
             <span>{participants.length} participant{participants.length === 1 ? '' : 's'}</span>

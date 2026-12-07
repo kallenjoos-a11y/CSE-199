@@ -14,7 +14,7 @@ You only do Parts 1 to 6 once. After that, [Part 7](#part-7-updating-after-you-m
 
 - **One program serves everything.** On your Mac you run two things (`./scripts/start-dev.sh` starts the Vite dev server and the API). On the laptop we build the React app into plain files once, and the .NET API hands those files out itself. One program, one port, nothing to keep in sync.
 - **systemd** is Linux's built-in "start this at boot and restart it if it crashes" system. We register BeThere with it as a *service* called `bethere`.
-- **Tailscale** makes a private network between your devices. **Tailscale Serve** gives the laptop a real HTTPS address like `https://hp-laptop.tail1234.ts.net`, with a trusted certificate. HTTPS matters because phones only allow service workers, notifications and a proper "Add to Home Screen" app on HTTPS sites. (BeThere doesn't have a service worker or notifications yet; this setup is ready for when it does.)
+- **Tailscale** makes a private network between your devices. **Tailscale Serve** gives the laptop a real HTTPS address like `https://hp-laptop.tail1234.ts.net`, with a trusted certificate. HTTPS matters because phones only allow service workers, notifications and a proper "Add to Home Screen" app on HTTPS sites. BeThere's service worker (`sw.js`), app manifest and live event alerts all need it.
 - BeThere only listens on `127.0.0.1` (the laptop itself), so the only way in from outside is through Tailscale.
 
 ## Where things live on the laptop
@@ -218,6 +218,8 @@ To add it to your home screen:
 - **iPhone (Safari):** Share button, then **Add to Home Screen**.
 - **Android (Chrome):** the ⋮ menu, then **Add to Home screen**.
 
+**Event alerts:** turn alerts on in the app and allow notifications when asked. On iPhone, notifications only work from the home-screen app (iOS 16.4 or newer), not from a normal Safari tab, so add it to the home screen first and turn alerts on from there.
+
 Your follows are saved in the phone's browser, and the meet data is in the laptop's database, so both survive updates.
 
 > **Privacy:** only devices signed in to your tailnet can open this address. To let a friend test it, invite them from the [Users page](https://login.tailscale.com/admin/users) or share just the laptop from the [Machines page](https://login.tailscale.com/admin/machines) (⋯ menu, **Share**). Don't use `tailscale funnel`, which would make it public.
@@ -253,6 +255,7 @@ If you ever change the service settings in `install-service.sh` itself, run `./s
 | "502 Bad Gateway" or blank page | BeThere isn't running. `systemctl status bethere`, then `journalctl -u bethere -n 50` to see why. |
 | Meet code FALL says not found | Check the API directly on the laptop: `curl http://127.0.0.1:5069/bt/meet/code/FALL`. If that fails, look at the logs. |
 | Update ran but I still see the old version | Fully close the browser tab or home-screen app and reopen it. Check the commit the update printed. |
+| No notifications on iPhone | Open BeThere from the home-screen icon (not Safari), turn alerts on there, and check Settings → Notifications → BeThere. |
 | `deploy.sh` fails at `npm ci` | Check `node --version` is 22 or newer (Part 1.3). |
 | `deploy.sh` fails at `dotnet publish` | Check `dotnet --version` starts with 10 (Part 1.2). The error lines just above usually name the problem file. |
 | Port 5069 already in use | Something else (maybe `start-dev.sh`) is running. `sudo ss -ltnp | grep 5069` shows what. |

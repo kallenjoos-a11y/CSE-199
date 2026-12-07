@@ -109,14 +109,21 @@ export function ViewerNavigation({
 function ViewerHeader({ meet }) {
   return (
     <section className="meet-banner" aria-label="Meet information">
-      <div>
+      <div className="meet-banner__title">
         <p className="meet-banner__eyebrow">Current meet</p>
         <h1>{meet.meet.name}</h1>
       </div>
+      {/* On phones the same list collapses to one line plus a code chip. */}
       <dl className="meet-banner__details">
-        <div><dt>Date</dt><dd>{formatMeetDates(meet.meet.date, meet.meet.endDate)}</dd></div>
-        <div><dt>Location</dt><dd>{meet.meet.venue}</dd></div>
-        <div><dt>Meet code</dt><dd>{meet.meet.code}</dd></div>
+        <div className="meet-banner__detail meet-banner__detail--date">
+          <dt>Date</dt><dd>{formatMeetDates(meet.meet.date, meet.meet.endDate)}</dd>
+        </div>
+        <div className="meet-banner__detail meet-banner__detail--venue">
+          <dt>Location</dt><dd>{meet.meet.venue}</dd>
+        </div>
+        <div className="meet-banner__detail meet-banner__detail--code">
+          <dt>Meet code</dt><dd>{meet.meet.code}</dd>
+        </div>
       </dl>
     </section>
   )
