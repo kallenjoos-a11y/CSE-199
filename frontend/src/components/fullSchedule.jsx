@@ -5,6 +5,7 @@ import { formatTimeZoneName } from '../utils/formatMeetTime'
 
 function FullSchedule({
   meet,
+  now = null,
   followedParticipantIds = [],
   onlyFollowed = false,
   onViewParticipant,
@@ -70,6 +71,7 @@ function FullSchedule({
           return (
             <ScheduleCard
               key={activity.id}
+              now={now}
               activity={activity}
               participants={participantsInActivity}
               timeZoneId={timeZoneId}

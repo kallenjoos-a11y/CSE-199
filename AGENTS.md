@@ -72,6 +72,7 @@ The frontend currently:
 - Opens individual participant schedules with a back-link breadcrumb (instead of the full meet banner), an athlete hero tinted in the participant's avatar color, name, team, schedule cards, and a three-dot actions menu.
 - Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
 - Uses reusable participant three-dot menus on My People rows and individual schedules. Each menu contains Share schedule and state-aware Follow/Unfollow actions.
+- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js` while the app is open. Timing rules live in `frontend/src/utils/eventAlerts.js`; full web push is the planned next step.
 - Uses a welcoming pre-meet join screen with a meet-code form, “No account required” message, and three-step explanation.
 
 Important frontend files include:

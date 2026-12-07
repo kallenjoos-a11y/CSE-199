@@ -7,6 +7,10 @@ import ParticipantSchedule from './components/participantSchedule'
 import meetData from './data/meetData'
 import Header from './components/eventHeader.jsx'
 import { ViewerNavigation } from './components/viewerHeader'
+import LiveAlertsBanner from './components/liveAlertsBanner'
+import AlertsToggle from './components/alertsToggle'
+import useEventAlerts from './hooks/useEventAlerts'
+import { registerServiceWorker } from './utils/browserNotifications'
 import { getMeetCodeFromUrl, getSharedParticipantIds } from './utils/shareLinks'
 import { buildRoutePath, parseRoute } from './utils/routes'
 import useRoute from './hooks/useRoute'
@@ -185,6 +189,20 @@ function App() {
       })
   }, [navigate])
 
+  const {
+    now,
+    alerts,
+    alertsEnabled,
+    permission,
+    enableAlerts,
+    disableAlerts,
+  } = useEventAlerts(activeMeet, followedParticipantIds)
+
+  // The service worker shows notifications today and receives web push later.
+  useEffect(() => {
+    registerServiceWorker()
+  }, [])
+
   useEffect(() => {
     if (restoringMeet) {
       return
@@ -337,6 +355,7 @@ function App() {
           />
         )}
       </Header>
+      {activeMeet !== null && <LiveAlertsBanner alerts={alerts} now={now} />}
       {activeMeet === null ? (
         <JoinMeet
           onJoin={handleJoin}
@@ -345,6 +364,7 @@ function App() {
       ) : activeView === 'fullSchedule' ? (
         <FullSchedule
           meet={activeMeet}
+          now={now}
           onViewDashboard={showDashboard}
           onViewMySchedule={showMySchedule}
           onViewFullSchedule={showFullSchedule}
@@ -353,6 +373,7 @@ function App() {
       ) : activeView === 'mySchedule' ? (
         <FullSchedule
           meet={activeMeet}
+          now={now}
           followedParticipantIds={followedParticipantIds}
           onlyFollowed
           onViewDashboard={showDashboard}
@@ -363,6 +384,7 @@ function App() {
       ) : activeView === 'participantSchedule' ? (
         <ParticipantSchedule
           meet={activeMeet}
+          now={now}
           participantId={route.participantId}
           followedParticipantIds={followedParticipantIds}
           onToggleParticipant={(participantId) =>
@@ -378,6 +400,15 @@ function App() {
       ) : (
         <Meet
           meet={activeMeet}
+          now={now}
+          alertsToggle={
+            <AlertsToggle
+              permission={permission}
+              alertsEnabled={alertsEnabled}
+              onEnable={enableAlerts}
+              onDisable={disableAlerts}
+            />
+          }
           followedParticipantIds={followedParticipantIds}
           onFollowedParticipantIdsChange={handleFollowedParticipantIdsChange}
           onViewDashboard={showDashboard}
