@@ -1,6 +1,6 @@
 # Event Software — Project Context
 
-**Last Updated:** December 8, 2026 (through `T-034`; spectator backlog and sequencing decisions added)
+**Last Updated:** December 8, 2026 (through `T-035`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
@@ -22,6 +22,15 @@
 - `T-030`: On phones the meet banner collapses to the meet name, one "date · venue" line, and a meet-code chip (about 86px tall instead of about 340px). Desktop is unchanged.
 
 **Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, stores followed participant IDs under a meet-specific localStorage key, restores the meet through the API, and loads shared URLs such as `/meet/FALL?participants=3,4`. The current screen comes from the address bar through a small hand-written router (`frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js`). The viewer supports participant search/following, personalized and individual schedules, read-only share links, stable initials avatars, a responsive dashboard, shared navigation, a colored global header, a meet-information banner (compact on phones), a breadcrumb and athlete hero on individual schedules, and a hamburger side panel. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Automated tests cover the API and the main spectator flows. Authentication, organizer accounts, photo avatars, cross-meet person identity, and imported schedules are not yet implemented.
+
+### Share everyone you follow
+
+**Status: Implemented December 8, 2026 (`T-035`)**
+
+- My People has a "Share all" button when two or more people are listed. It shares one link with all of them, in the existing form `/meet/CODE?participants=11,12,13`.
+- Opening a share link shows a "Shared with you" banner naming the people, with "Follow all N" and "Show my people". The shared people are shown for the visit only and never overwrite the viewer's own follow list; Follow/Unfollow buttons always change the viewer's own list.
+- "Follow all" adds the shared people to the viewer's list and removes `?participants=` from the address. "Show my people" removes it without saving.
+- This replaces the earlier rule against a dashboard-wide share button: the user asked for it on December 8, 2026. It lives in the My People heading, next to the people it shares.
 
 ### Approved navigation and phone banner
 
