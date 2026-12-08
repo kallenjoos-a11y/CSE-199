@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MeetM.Models;
+using BeThere.Sports;
 
 namespace MeetDb.Data;
 
@@ -118,6 +119,161 @@ public static class DevelopmentDataSeeder
 
         SeedExplorerMeet(context);
         context.SaveChanges();
+
+        SeedExplorerMeetDetails(context);
+        SeedDanceMeet(context);
+        context.SaveChanges();
+    }
+
+    // Heats for the FALL running events and lanes for the athletes in them.
+    // Field events get none, which shows that empty details are never displayed.
+    private static readonly Dictionary<string, int> FallHeats = new()
+    {
+        ["100m Dash"] = 2,
+        ["400m Dash"] = 1,
+        ["800m Run"] = 1,
+        ["200m Dash"] = 3,
+        ["1600m Run"] = 1,
+        ["300m Hurdles"] = 2
+    };
+
+    // (athlete, event) -> lane. Eli's 1600m has no lane (a waterfall start),
+    // so that card shows only the heat.
+    private static readonly Dictionary<(string Athlete, string Event), int> FallLanes = new()
+    {
+        [("Maya Chen", "100m Dash")] = 4,
+        [("Maya Chen", "200m Dash")] = 5,
+        [("Noah Williams", "100m Dash")] = 6,
+        [("Noah Williams", "400m Dash")] = 3,
+        [("Noah Williams", "800m Run")] = 2,
+        [("Eli Johnson", "400m Dash")] = 7,
+        [("Eli Johnson", "300m Hurdles")] = 4
+    };
+
+    /// <summary>
+    /// Adds heats and lanes to the FALL meet. Runs only while none of its events
+    /// or registrations have details yet, so an existing database (such as the
+    /// one on the home laptop) gets them once and later edits are kept.
+    /// </summary>
+    private static void SeedExplorerMeetDetails(MeetDbContext context)
+    {
+        Meet? meet = context.Meets
+            .Include(existingMeet => existingMeet.Events)
+                .ThenInclude(eventItem => eventItem.Registrations)
+                    .ThenInclude(registration => registration.Participant)
+            .SingleOrDefault(existingMeet => existingMeet.MeetCode == "FALL");
+
+        if (meet == null ||
+            meet.Sport != "track" ||
+            meet.Events.Any(eventItem =>
+                eventItem.Details != null ||
+                eventItem.Registrations.Any(registration => registration.Details != null)))
+        {
+            return;
+        }
+
+        foreach (Event eventItem in meet.Events)
+        {
+            if (FallHeats.TryGetValue(eventItem.Name, out int heat))
+            {
+                eventItem.Details = DetailsJson.Of(("heat", heat));
+            }
+
+            foreach (Registration registration in eventItem.Registrations)
+            {
+                if (FallLanes.TryGetValue(
+                    (registration.Participant.Name, eventItem.Name),
+                    out int lane))
+                {
+                    registration.Details = DetailsJson.Of(("lane", lane));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// A small dance meet (code DNCE) so a non-track sport can be tried: it
+    /// shows Studio, Category, and performance Order, and never a Heat or Lane.
+    /// </summary>
+    private static void SeedDanceMeet(MeetDbContext context)
+    {
+        if (context.Meets.Any(existingMeet => existingMeet.MeetCode == "DNCE"))
+        {
+            return;
+        }
+
+        DateOnly startDate = new(2026, 12, 13);
+        Meet meet = new()
+        {
+            Name = "Winter Showcase Dance Competition",
+            Location = "Denver Performing Arts Center",
+            StartDate = startDate,
+            EndDate = startDate,
+            TimeZoneId = "America/Denver",
+            MeetCode = "DNCE",
+            Sport = "dance"
+        };
+
+        (string Name, int Hour, string Studio, string Category)[] eventInfo =
+        {
+            ("Junior Jazz Solos", 9, "A", "Junior"),
+            ("Teen Contemporary Solos", 10, "B", "Teen"),
+            ("Junior Tap Duets", 11, "A", "Junior"),
+            ("Teen Hip Hop Groups", 13, "C", "Teen")
+        };
+
+        foreach ((string name, int hour, string studio, string category) in eventInfo)
+        {
+            DateTimeOffset startTime = new(
+                startDate.Year,
+                startDate.Month,
+                startDate.Day,
+                hour,
+                0,
+                0,
+                TimeSpan.FromHours(-7));
+
+            meet.Events.Add(new Event
+            {
+                Name = name,
+                StartTime = startTime,
+                EndTime = startTime.AddMinutes(50),
+                Location = "Denver Performing Arts Center",
+                Details = DetailsJson.Of(("studio", studio), ("category", category))
+            });
+        }
+
+        string[] dancerNames = { "Ava Patel", "Lucas Brown", "Harper Kim", "Mateo Garcia" };
+        foreach (string dancerName in dancerNames)
+        {
+            meet.Participants.Add(new Participant
+            {
+                Name = dancerName,
+                Team = dancerName.Length % 2 == 0
+                    ? "Mile High Dance Academy"
+                    : "Front Range Movement"
+            });
+        }
+
+        // (dancer, event, performance order)
+        (int Dancer, int Event, int Order)[] entries =
+        {
+            (0, 0, 3), (0, 3, 7),
+            (1, 1, 5), (1, 3, 7),
+            (2, 0, 8), (2, 2, 2),
+            (3, 1, 11), (3, 2, 2)
+        };
+
+        foreach ((int dancer, int eventIndex, int order) in entries)
+        {
+            meet.Participants[dancer].Registrations.Add(new Registration
+            {
+                Event = meet.Events[eventIndex],
+                Details = DetailsJson.Of(("order", order))
+            });
+        }
+
+        context.Meets.Add(meet);
     }
 
     private static void SeedExplorerMeet(MeetDbContext context)

@@ -492,3 +492,38 @@ describe('sharing everyone you follow', () => {
     expect(banner).toHaveTextContent('You already follow everyone here.')
   })
 })
+
+describe('sport-specific details', () => {
+  it('shows the heat on the event and each person’s lane on the Full Schedule', async () => {
+    installFakeApi()
+    const user = renderApp()
+    await joinMeet(user)
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Meet views' }))
+        .getByRole('button', { name: 'Full Schedule' })
+    )
+
+    const sprint = screen.getByRole('heading', { name: '100m Dash' }).closest('article')
+    expect(within(sprint).getByText('Heat 2')).toBeInTheDocument()
+    expect(within(sprint).getByText('Lane 5')).toBeInTheDocument()
+
+    // Events without details show no empty Heat or Lane.
+    const longJump = screen.getByRole('heading', { name: 'Long Jump' }).closest('article')
+    expect(within(longJump).queryByText(/Heat|Lane/)).not.toBeInTheDocument()
+  })
+
+  it('joins heat and lane on one line on an individual schedule', async () => {
+    installFakeApi()
+    const user = renderApp()
+    await joinMeet(user)
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Meet views' }))
+        .getByRole('button', { name: 'Full Schedule' })
+    )
+
+    await user.click(screen.getAllByRole('button', { name: /Maya Lopez/ })[0])
+
+    const sprint = screen.getByRole('heading', { name: '100m Dash' }).closest('article')
+    expect(within(sprint).getByText('Heat 2 · Lane 5')).toBeInTheDocument()
+  })
+})

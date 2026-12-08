@@ -45,6 +45,15 @@ public class RegistrationService
             registration.Event.MeetId == meetId);
     }
 
+    /// <summary>The meet's sport, or null when the meet does not exist.</summary>
+    public string? GetMeetSport(int meetId)
+    {
+        return _context.Meets
+            .Where(meet => meet.Id == meetId)
+            .Select(meet => meet.Sport)
+            .SingleOrDefault();
+    }
+
     public Registration? CreateRegistration(
         int meetId,
         CreateRegistrationDto dto)
@@ -65,7 +74,8 @@ public class RegistrationService
         Registration registration = new()
         {
             ParticipantId = dto.ParticipantId,
-            EventId = dto.EventId
+            EventId = dto.EventId,
+            Details = dto.Details
         };
 
         _context.Registrations.Add(registration);

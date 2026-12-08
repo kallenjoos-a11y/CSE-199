@@ -9,6 +9,11 @@ export const fakeMeet = {
   startDate: '2026-12-12',
   endDate: '2026-12-12',
   timeZoneId: 'America/Denver',
+  sport: 'track',
+  detailFields: [
+    { key: 'heat', label: 'Heat', level: 'Event', type: 'Number' },
+    { key: 'lane', label: 'Lane', level: 'Registration', type: 'Number' },
+  ],
 }
 
 export const fakeEvents = [
@@ -27,6 +32,7 @@ export const fakeEvents = [
     startTime: '2026-12-12T09:00:00-07:00',
     endTime: '2026-12-12T09:45:00-07:00',
     location: 'Main Track',
+    details: { heat: 2 },
   },
   {
     id: 3,
@@ -43,9 +49,9 @@ export const fakeParticipants = [
   { id: 12, meetId: 7, name: 'Theo Park', team: null },
 ]
 
-// Maya runs the 100m and long jump; Theo throws shot put.
+// Maya runs the 100m (heat 2, lane 5) and long jump; Theo throws shot put.
 export const fakeRegistrations = [
-  { id: 101, participantId: 11, eventId: 1 },
+  { id: 101, participantId: 11, eventId: 1, details: { lane: 5 } },
   { id: 102, participantId: 11, eventId: 2 },
   { id: 103, participantId: 12, eventId: 3 },
 ]

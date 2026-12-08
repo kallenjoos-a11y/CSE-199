@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 
 namespace MeetM.Models;
 
@@ -17,6 +18,13 @@ public class Event
 
     [StringLength(150)]
     public string Location { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Optional sport-specific details shared by everyone in the event, such
+    /// as { "heat": 3 }. Which keys are allowed comes from the meet's sport
+    /// template (see Sports/SportTemplates.cs). Null when there are none.
+    /// </summary>
+    public Dictionary<string, JsonElement>? Details { get; set; }
 
     public Meet Meet { get; set; } = null!;
 

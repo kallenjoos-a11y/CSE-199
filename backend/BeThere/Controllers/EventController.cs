@@ -1,4 +1,5 @@
 using BeThere.Dtos;
+using BeThere.Sports;
 using MeetM.Models;
 using MeetS.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -47,6 +48,12 @@ public class EventController : ControllerBase
         int meetId,
         [FromBody] CreateEventDto dto)
     {
+        ActionResult? detailsProblem = CheckDetails(meetId, dto);
+        if (detailsProblem != null)
+        {
+            return detailsProblem;
+        }
+
         Event? createdEvent = _eventService.CreateEvent(meetId, dto);
 
         if (createdEvent == null)
@@ -66,6 +73,12 @@ public class EventController : ControllerBase
         int eventId,
         [FromBody] UpdateEventDto dto)
     {
+        ActionResult? detailsProblem = CheckDetails(meetId, dto);
+        if (detailsProblem != null)
+        {
+            return detailsProblem;
+        }
+
         Event? updatedEvent = _eventService.UpdateEvent(meetId, eventId, dto);
 
         if (updatedEvent == null)
@@ -87,5 +100,36 @@ public class EventController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Checks dto.Details against the meet's sport template and replaces them
+    /// with the cleaned copy. Returns a 404 or 400 result when saving should
+    /// stop, or null when the details are fine.
+    /// </summary>
+    private ActionResult? CheckDetails(int meetId, CreateEventDto dto)
+    {
+        string? sport = _eventService.GetMeetSport(meetId);
+        if (sport == null)
+        {
+            return NotFound();
+        }
+
+        (dto.Details, List<string> errors) = SportTemplates.Validate(
+            sport,
+            DetailLevel.Event,
+            dto.Details);
+
+        if (errors.Count == 0)
+        {
+            return null;
+        }
+
+        foreach (string error in errors)
+        {
+            ModelState.AddModelError(nameof(CreateEventDto.Details), error);
+        }
+
+        return ValidationProblem(ModelState);
     }
 }

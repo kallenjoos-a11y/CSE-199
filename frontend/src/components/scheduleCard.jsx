@@ -2,6 +2,7 @@ import Avatar from './avatar'
 import { formatEventDate, formatEventTimeParts } from '../utils/formatMeetTime'
 import { getEventStatus } from '../utils/eventAlerts'
 import { EventStatusBadge } from './liveAlertsBanner'
+import { formatDetailsText } from '../utils/sportDetails'
 
 function formatDuration(startTime, endTime) {
   if (!endTime) return 'Time TBD'
@@ -17,6 +18,13 @@ function formatDuration(startTime, endTime) {
   return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`
 }
 
+function PersonDetails({ fields, details }) {
+  const text = formatDetailsText(fields, details)
+  return text ? (
+    <span className="full-schedule-card__person-details">{text}</span>
+  ) : null
+}
+
 function ScheduleCard({
   activity,
   participants,
@@ -24,9 +32,16 @@ function ScheduleCard({
   onViewParticipant,
   showParticipants = true,
   now = null,
+  detailFields = [],
 }) {
   const { clock, period } = formatEventTimeParts(activity.startTime, timeZoneId)
   const status = now === null ? null : getEventStatus(activity, now)
+  // On an individual schedule the card is about one person, so their lane
+  // joins the heat on one line ("Heat 3 · Lane 5"). With several people, the
+  // event line shows the heat and each person shows their own lane.
+  const detailsText = showParticipants
+    ? formatDetailsText(detailFields, activity.details)
+    : formatDetailsText(detailFields, activity.details, participants[0]?.entryDetails)
 
   return (
     <article
@@ -41,6 +56,9 @@ function ScheduleCard({
       <div className="full-schedule-card__body">
         <p className="full-schedule-card__location">{activity.location}</p>
         <h3>{activity.name}</h3>
+        {detailsText && (
+          <p className="full-schedule-card__details">{detailsText}</p>
+        )}
         <div className="full-schedule-card__meta">
           <EventStatusBadge activity={activity} status={status} now={now} />
           <span>{formatEventDate(activity.startTime, timeZoneId)}</span>
@@ -61,11 +79,19 @@ function ScheduleCard({
                   >
                     <Avatar participant={participant} small />
                     {participant.name}
+                    <PersonDetails
+                      fields={detailFields}
+                      details={participant.entryDetails}
+                    />
                   </button>
                 ) : (
                   <span className="full-schedule-card__person">
                     <Avatar participant={participant} small />
                     {participant.name}
+                    <PersonDetails
+                      fields={detailFields}
+                      details={participant.entryDetails}
+                    />
                   </span>
                 )}
               </li>

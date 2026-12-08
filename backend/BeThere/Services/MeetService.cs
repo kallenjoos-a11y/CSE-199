@@ -50,6 +50,7 @@ public class MeetService
             StartDate = meet.StartDate,
             EndDate = meet.EndDate,
             TimeZoneId = meet.TimeZoneId,
+            Sport = meet.Sport,
             MeetCode = meetCode
         };
 
@@ -73,10 +74,21 @@ public class MeetService
         existingMeet.StartDate = meet.StartDate;
         existingMeet.EndDate = meet.EndDate;
         existingMeet.TimeZoneId = meet.TimeZoneId;
+        existingMeet.Sport = meet.Sport;
 
         _context.SaveChanges();
 
         return existingMeet;
+    }
+
+    /// <summary>True when any event or registration in the meet has details.</summary>
+    public bool MeetHasDetails(int meetId)
+    {
+        // Details is stored as JSON text, so "has details" means not null.
+        return _context.Events.Any(eventItem =>
+                eventItem.MeetId == meetId && eventItem.Details != null) ||
+            _context.Registrations.Any(registration =>
+                registration.Event.MeetId == meetId && registration.Details != null);
     }
 
     public bool DeleteMeet(int meetId)

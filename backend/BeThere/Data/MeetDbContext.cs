@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MeetM.Models;
+using BeThere.Sports;
 
 namespace MeetDb.Data;
 
@@ -29,6 +30,13 @@ public class MeetDbContext : DbContext
         .HasIndex(meet => meet.MeetCode)
         .IsUnique();
 
+        // Existing meets become track meets when the column is added.
+        modelBuilder.Entity<Meet>()
+        .Property(meet => meet.Sport)
+        .HasMaxLength(30)
+        .IsRequired()
+        .HasDefaultValue(SportTemplates.DefaultSport);
+
         modelBuilder.Entity<Event>(eventEntity =>
         {
             eventEntity.Property(eventItem => eventItem.Name)
@@ -43,6 +51,9 @@ public class MeetDbContext : DbContext
                 .WithMany(meet => meet.Events)
                 .HasForeignKey(eventItem => eventItem.MeetId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            eventEntity.Property(eventItem => eventItem.Details)
+                .HasConversion(DetailsJson.Converter, DetailsJson.Comparer);
         });
 
         modelBuilder.Entity<Participant>(participantEntity =>
@@ -77,6 +88,9 @@ public class MeetDbContext : DbContext
                 .WithMany(eventItem => eventItem.Registrations)
                 .HasForeignKey(registration => registration.EventId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            registrationEntity.Property(registration => registration.Details)
+                .HasConversion(DetailsJson.Converter, DetailsJson.Comparer);
         });
         modelBuilder.Entity<PushSubscription>(subscriptionEntity =>
         {

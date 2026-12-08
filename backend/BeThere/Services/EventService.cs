@@ -34,6 +34,15 @@ public class EventService
                 eventItem.Id == eventId && eventItem.MeetId == meetId);
     }
 
+    /// <summary>The meet's sport, or null when the meet does not exist.</summary>
+    public string? GetMeetSport(int meetId)
+    {
+        return _context.Meets
+            .Where(meet => meet.Id == meetId)
+            .Select(meet => meet.Sport)
+            .SingleOrDefault();
+    }
+
     public Event? CreateEvent(int meetId, CreateEventDto dto)
     {
         if (!_context.Meets.Any(meet => meet.Id == meetId))
@@ -47,7 +56,8 @@ public class EventService
             Name = dto.Name.Trim(),
             StartTime = dto.StartTime,
             EndTime = dto.EndTime,
-            Location = dto.Location.Trim()
+            Location = dto.Location.Trim(),
+            Details = dto.Details
         };
 
         _context.Events.Add(eventItem);
@@ -68,6 +78,7 @@ public class EventService
         existingEvent.StartTime = dto.StartTime;
         existingEvent.EndTime = dto.EndTime;
         existingEvent.Location = dto.Location.Trim();
+        existingEvent.Details = dto.Details;
 
         _context.SaveChanges();
 

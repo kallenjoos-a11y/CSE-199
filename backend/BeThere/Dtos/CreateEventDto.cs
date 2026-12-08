@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 
 namespace BeThere.Dtos;
 
@@ -15,6 +16,12 @@ public class CreateEventDto : IValidatableObject
     [Required]
     [StringLength(150)]
     public string Location { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Optional event-level details such as { "heat": 3 }. The API checks
+    /// them against the meet's sport template before saving.
+    /// </summary>
+    public Dictionary<string, JsonElement>? Details { get; set; }
 
     public IEnumerable<ValidationResult> Validate(
         ValidationContext validationContext)

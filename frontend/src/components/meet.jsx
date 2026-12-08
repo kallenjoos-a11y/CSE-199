@@ -4,6 +4,7 @@ import ParticipantList from './participantList'
 import ParticipantPicker from './participantPicker'
 import ViewerHeader from './viewerHeader'
 import ScheduleCard from './scheduleCard'
+import { withEntryDetails } from '../utils/sportDetails'
 import './fullSchedule.css'
 import './meet.css'
 
@@ -124,7 +125,7 @@ function Meet({
                     entry.activityId === activity.id &&
                     shownIds.has(entry.participantId)
                   )
-                  .map((entry) => participantsById.get(entry.participantId))
+                  .map((entry) => withEntryDetails(participantsById, entry))
                   .filter(Boolean)
 
                 return (
@@ -134,6 +135,7 @@ function Meet({
                     activity={activity}
                     participants={participantsInActivity}
                     timeZoneId={meet.meet.timeZoneId}
+                    detailFields={meet.meet.detailFields}
                     onViewParticipant={onViewParticipant}
                   />
                 )
