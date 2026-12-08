@@ -124,6 +124,51 @@ namespace BeThere.Migrations
                     b.ToTable("Participants");
                 });
 
+            modelBuilder.Entity("MeetM.Models.PushSubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FollowedParticipantIds")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MeetId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MeetId");
+
+                    b.HasIndex("Endpoint", "MeetId")
+                        .IsUnique();
+
+                    b.ToTable("PushSubscriptions");
+                });
+
             modelBuilder.Entity("MeetM.Models.Registration", b =>
                 {
                     b.Property<int>("Id")
@@ -149,6 +194,36 @@ namespace BeThere.Migrations
                     b.ToTable("Registrations");
                 });
 
+            modelBuilder.Entity("MeetM.Models.SentPushAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PushSubscriptionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("PushSubscriptionId", "EventId", "Status")
+                        .IsUnique();
+
+                    b.ToTable("SentPushAlerts");
+                });
+
             modelBuilder.Entity("MeetM.Models.Event", b =>
                 {
                     b.HasOne("MeetM.Models.Meet", "Meet")
@@ -164,6 +239,17 @@ namespace BeThere.Migrations
                 {
                     b.HasOne("MeetM.Models.Meet", "Meet")
                         .WithMany("Participants")
+                        .HasForeignKey("MeetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Meet");
+                });
+
+            modelBuilder.Entity("MeetM.Models.PushSubscription", b =>
+                {
+                    b.HasOne("MeetM.Models.Meet", "Meet")
+                        .WithMany()
                         .HasForeignKey("MeetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -190,6 +276,25 @@ namespace BeThere.Migrations
                     b.Navigation("Participant");
                 });
 
+            modelBuilder.Entity("MeetM.Models.SentPushAlert", b =>
+                {
+                    b.HasOne("MeetM.Models.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MeetM.Models.PushSubscription", "PushSubscription")
+                        .WithMany("SentAlerts")
+                        .HasForeignKey("PushSubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("PushSubscription");
+                });
+
             modelBuilder.Entity("MeetM.Models.Event", b =>
                 {
                     b.Navigation("Registrations");
@@ -205,6 +310,11 @@ namespace BeThere.Migrations
             modelBuilder.Entity("MeetM.Models.Participant", b =>
                 {
                     b.Navigation("Registrations");
+                });
+
+            modelBuilder.Entity("MeetM.Models.PushSubscription", b =>
+                {
+                    b.Navigation("SentAlerts");
                 });
 #pragma warning restore 612, 618
         }

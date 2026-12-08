@@ -1,7 +1,7 @@
 import './eventAlerts.css'
 
 // Lets a viewer opt in to browser notifications for followed people's events.
-function AlertsToggle({ permission, alertsEnabled, onEnable, onDisable }) {
+function AlertsToggle({ permission, alertsEnabled, pushActive = false, onEnable, onDisable }) {
   if (permission === 'unsupported') return null
 
   if (permission === 'denied') {
@@ -21,7 +21,9 @@ function AlertsToggle({ permission, alertsEnabled, onEnable, onDisable }) {
       aria-pressed={isOn}
       onClick={isOn ? onDisable : onEnable}
       title={isOn
-        ? 'You get a notification when someone you follow is about to compete. Keep BeThere open.'
+        ? pushActive
+          ? 'You get a notification when someone you follow is about to compete, even with BeThere closed.'
+          : 'You get a notification when someone you follow is about to compete. Keep BeThere open.'
         : 'Get a notification when someone you follow is about to compete.'}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">

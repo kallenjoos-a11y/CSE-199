@@ -11,7 +11,9 @@
 #   2. Builds the React frontend into frontend/dist.
 #   3. Publishes the .NET API into ~/bethere/app and copies the frontend into
 #      ~/bethere/app/wwwroot, so the API serves the whole site on one port.
-#   4. Restarts the bethere service if it is installed.
+#   4. Restarts the bethere service if it is installed. A service installed
+#      before web push existed is rewritten once by install-service.sh, which
+#      also creates the push keys.
 #
 # The database lives in ~/bethere/data and is never touched by this script.
 
@@ -48,7 +50,12 @@ rm -rf "$install_root/app.old"
 if [ -d "$app_dir" ]; then mv "$app_dir" "$install_root/app.old"; fi
 mv "$new_app_dir" "$app_dir"
 
-if [ -f /etc/systemd/system/bethere.service ]; then
+if [ -f /etc/systemd/system/bethere.service ] &&
+  ! grep -q 'push.env' /etc/systemd/system/bethere.service; then
+  # Services installed before web push existed don't load the push keys yet.
+  echo "==> Updating the bethere service for web push"
+  "$repo_root/scripts/home-server/install-service.sh"
+elif [ -f /etc/systemd/system/bethere.service ]; then
   echo "==> Restarting the bethere service (you may be asked for your password)"
   sudo systemctl restart bethere
   sleep 2
