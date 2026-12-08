@@ -9,6 +9,7 @@ import Header from './components/eventHeader.jsx'
 import { ViewerNavigation } from './components/viewerHeader'
 import LiveAlertsBanner from './components/liveAlertsBanner'
 import AlertsToggle from './components/alertsToggle'
+import SharedScheduleBanner from './components/sharedScheduleBanner'
 import useEventAlerts from './hooks/useEventAlerts'
 import { registerServiceWorker } from './utils/browserNotifications'
 import { getMeetCodeFromUrl, getSharedParticipantIds } from './utils/shareLinks'
@@ -91,7 +92,7 @@ function sameCode(firstCode, secondCode) {
 // The address the app should show for the current state. Anything else in
 // the address bar (an unknown page, a person not in this meet, a meet that
 // was left) is quietly replaced with this.
-function getCanonicalUrl(activeMeet, route, search) {
+function getCanonicalUrl(activeMeet, route, search, isSharedView) {
   if (activeMeet === null) {
     return '/'
   }
@@ -109,13 +110,20 @@ function getCanonicalUrl(activeMeet, route, search) {
     ? 'meet'
     : route.view
 
-  return buildRoutePath({ meetCode, view, participantId: route.participantId }) + search
+  // A share link's ?participants= only stays while its people are on screen.
+  return buildRoutePath({ meetCode, view, participantId: route.participantId }) +
+    (isSharedView ? search : '')
 }
 
 function App() {
   const [location, navigate] = useRoute()
   const [activeMeet, setActiveMeet] = useState(null)
+  // The viewer's own follow list, saved on this device.
   const [followedParticipantIds, setFollowedParticipantIds] = useState([])
+  // The people in a share link being viewed (?participants=), or null. They
+  // are shown instead of the viewer's own list until the viewer follows them
+  // all or goes back to their own people; they are never saved on their own.
+  const [sharedParticipantIds, setSharedParticipantIds] = useState(null)
   const [error, setError] = useState('');
   const [restoringMeet, setRestoringMeet] = useState(() =>
     Boolean(
@@ -146,17 +154,20 @@ function App() {
       .then((savedMeet) => {
         if (savedMeet) {
           return loadMeetData(savedMeet).then((loadedMeet) => {
-            const requestedParticipantIds = sharedParticipantIds ??
-              readFollowedParticipantIds(savedMeet.meetCode)
-            const validParticipantIds = requestedParticipantIds.filter(
-              (participantId) => loadedMeet.participants.some(
-                (participant) => participant.id === participantId
-              )
+            const isInMeet = (participantId) => loadedMeet.participants.some(
+              (participant) => participant.id === participantId
             )
+            const savedParticipantIds = readFollowedParticipantIds(
+              savedMeet.meetCode
+            ).filter(isInMeet)
+            const validParticipantIds = (sharedParticipantIds ?? []).filter(isInMeet)
             const initialRoute = parseRoute(window.location.pathname)
 
             setActiveMeet(loadedMeet)
-            setFollowedParticipantIds(validParticipantIds)
+            setFollowedParticipantIds(savedParticipantIds)
+            setSharedParticipantIds(
+              validParticipantIds.length > 0 ? validParticipantIds : null
+            )
 
             // A newly opened share link lands on My Schedule for those people.
             if (
@@ -189,6 +200,9 @@ function App() {
       })
   }, [navigate])
 
+  // Whose schedule is on screen: a share link's people, or the viewer's own.
+  const shownParticipantIds = sharedParticipantIds ?? followedParticipantIds
+
   const {
     now,
     alerts,
@@ -197,7 +211,7 @@ function App() {
     pushActive,
     enableAlerts,
     disableAlerts,
-  } = useEventAlerts(activeMeet, followedParticipantIds)
+  } = useEventAlerts(activeMeet, shownParticipantIds, followedParticipantIds)
 
   // The service worker shows notifications and receives web push messages.
   useEffect(() => {
@@ -223,7 +237,12 @@ function App() {
       return
     }
 
-    const canonicalUrl = getCanonicalUrl(activeMeet, route, location.search)
+    const canonicalUrl = getCanonicalUrl(
+      activeMeet,
+      route,
+      location.search,
+      sharedParticipantIds !== null
+    )
 
     if (canonicalUrl !== location.pathname + location.search) {
       navigate(canonicalUrl, { replace: true, state: location.state })
@@ -271,6 +290,7 @@ function App() {
       ))
       setActiveMeet(loadedMeet)
       setFollowedParticipantIds(storedParticipantIds)
+      setSharedParticipantIds(null)
       // Replace rather than push: Back from the dashboard leaves the app.
       navigate(buildRoutePath({ meetCode: loadedMeet.meet.code }), { replace: true })
     } catch (requestError) {
@@ -281,6 +301,7 @@ function App() {
   function handleLeaveMeet(){
     setActiveMeet(null)
     setFollowedParticipantIds([])
+    setSharedParticipantIds(null)
     setError('')
     // Replace rather than push, so Back can't quietly reopen the meet.
     navigate('/', { replace: true })
@@ -298,6 +319,23 @@ function App() {
 
       return nextIds
     })
+  }
+
+  // Leaves a share link's view: drops ?participants= from the address and
+  // shows the viewer's own people on the same screen.
+  function handleExitSharedView() {
+    setSharedParticipantIds(null)
+    navigate(location.pathname, { replace: true, state: location.state })
+  }
+
+  // Adds everyone in the share link to the viewer's own saved follows.
+  function handleFollowAllShared() {
+    const sharedIds = sharedParticipantIds ?? []
+    handleFollowedParticipantIdsChange((currentIds) => [
+      ...currentIds,
+      ...sharedIds.filter((participantId) => !currentIds.includes(participantId)),
+    ])
+    handleExitSharedView()
   }
 
   // Moves to another view of this meet, keeping a share link's
@@ -357,6 +395,16 @@ function App() {
         )}
       </Header>
       {activeMeet !== null && <LiveAlertsBanner alerts={alerts} now={now} />}
+      {activeMeet !== null && sharedParticipantIds !== null && (
+        <SharedScheduleBanner
+          participants={activeMeet.participants.filter((participant) =>
+            sharedParticipantIds.includes(participant.id)
+          )}
+          followedParticipantIds={followedParticipantIds}
+          onFollowAll={handleFollowAllShared}
+          onDismiss={handleExitSharedView}
+        />
+      )}
       {activeMeet === null ? (
         <JoinMeet
           onJoin={handleJoin}
@@ -375,7 +423,7 @@ function App() {
         <FullSchedule
           meet={activeMeet}
           now={now}
-          followedParticipantIds={followedParticipantIds}
+          followedParticipantIds={shownParticipantIds}
           onlyFollowed
           onViewDashboard={showDashboard}
           onViewMySchedule={showMySchedule}
@@ -412,6 +460,8 @@ function App() {
             />
           }
           followedParticipantIds={followedParticipantIds}
+          shownParticipantIds={shownParticipantIds}
+          isSharedView={sharedParticipantIds !== null}
           onFollowedParticipantIdsChange={handleFollowedParticipantIdsChange}
           onViewDashboard={showDashboard}
           onLeave={handleLeaveMeet}

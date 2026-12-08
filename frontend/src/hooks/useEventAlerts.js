@@ -26,7 +26,13 @@ export const ALERT_CHECK_INTERVAL_MS = 30_000
 // sends the alerts, even when BeThere is closed; without it (no server keys,
 // or an iPhone Safari tab) the open app shows one browser notification per
 // event and status itself.
-export default function useEventAlerts(meet, followedParticipantIds) {
+// `pushParticipantIds` is who the server should alert about with the app
+// closed: the viewer's own follows, even while a share link shows others.
+export default function useEventAlerts(
+  meet,
+  followedParticipantIds,
+  pushParticipantIds = followedParticipantIds
+) {
   const meetCode = meet?.meet.code ?? null
   const [now, setNow] = useState(() => Date.now())
   const [permission, setPermission] = useState(getNotificationPermission)
@@ -51,7 +57,7 @@ export default function useEventAlerts(meet, followedParticipantIds) {
 
   const pushActive = usePushAlerts(
     meetCode,
-    followedParticipantIds,
+    pushParticipantIds,
     alertsEnabled && permission === 'granted'
   )
 
