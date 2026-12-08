@@ -21,8 +21,9 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-036`.
+- `tasks/` — concise task records, currently through `T-037`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
+- `docs/preview-deployments.md`, `frontend/vercel.json`, and `frontend/src/demo/` — Vercel preview links on every PR, running the frontend on built-in demo data (`npm run build:demo`).
 
 ## Current architecture
 
@@ -45,7 +46,7 @@ The API currently supports:
 - Registration create/list/get/delete. Registration does not have a PUT route by deliberate design; registrations are created or removed rather than edited in place.
 - Same-meet validation for registrations.
 - Database uniqueness for one participant/event registration.
-- Web push (T-036): push subscriptions per browser and meet (`/bt/push/...`), a background scheduler that sends "starting soon" / "live now" alerts with dedupe, and VAPID keys from configuration (`WebPush` section; `--generate-vapid-keys` prints a pair). Push is off when no keys are configured.
+- Web push (T-037): push subscriptions per browser and meet (`/bt/push/...`), a background scheduler that sends "starting soon" / "live now" alerts with dedupe, and VAPID keys from configuration (`WebPush` section; `--generate-vapid-keys` prints a pair). Push is off when no keys are configured.
 - Development seed data: five generated meets plus the realistic `FALL` meet (`Front Range Fall Classic`), with events, participants, and registrations.
 
 Important backend files include:
@@ -75,7 +76,7 @@ The frontend currently:
 - Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
 - Shares every followed person in one link through "Share all" in My People (T-035). Opening a share link shows a "Shared with you" banner with "Follow all" and "Show my people"; the shared people never overwrite the viewer's own follow list.
 - Uses reusable participant three-dot menus on My People rows and individual schedules. Each menu contains Share schedule and state-aware Follow/Unfollow actions.
-- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js`. With web push (T-036) the server sends those alerts even when the app is closed (`utils/webPush.js`, `hooks/usePushAlerts.js`); without server keys the open app shows them itself. Timing rules live in `frontend/src/utils/eventAlerts.js` and are mirrored in `backend/BeThere/Services/Push/PushAlertRules.cs`.
+- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js`. With web push (T-037) the server sends those alerts even when the app is closed (`utils/webPush.js`, `hooks/usePushAlerts.js`); without server keys the open app shows them itself. Timing rules live in `frontend/src/utils/eventAlerts.js` and are mirrored in `backend/BeThere/Services/Push/PushAlertRules.cs`.
 - Uses a welcoming pre-meet join screen with a meet-code form, “No account required” message, and three-step explanation.
 
 Important frontend files include:

@@ -1,6 +1,6 @@
 # Event Software — Project Context
 
-**Last Updated:** December 8, 2026 (through `T-036`)
+**Last Updated:** December 8, 2026 (through `T-037`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
@@ -73,7 +73,7 @@
 
 ### Approved web push alerts
 
-**Status: Implemented December 8, 2026 (T-036)**
+**Status: Implemented December 8, 2026 (T-037)**
 
 - Followed people's "starting soon" (10 minutes before) and "live now" alerts reach phones even when BeThere is closed, through standard web push. iPhone needs the home-screen app (iOS 16.4+); Android Chrome works directly.
 - No accounts: each browser's push subscription is stored per meet with its followed participant IDs, and updated when follows change.
@@ -91,6 +91,51 @@
 - "Turn on alerts" on the dashboard asks for browser notification permission and then sends one notification per event and status while BeThere is open. The setting is stored per meet in localStorage.
 - A service worker and web app manifest are in place so web push and iPhone home-screen installs can build on this work.
 - Email and SMS are not planned because they would require contact details and conflict with "no account required".
+
+### Spectator backlog and sequencing
+
+**Status: Decided December 8, 2026, except where marked Proposed**
+
+Before designing the admin (organizer) and participant sides, the spectator side has this backlog, brainstormed December 8, 2026:
+
+1. **Share your whole follow list.** One link opens every athlete you follow, and the person who opens it can follow all of them in one tap. **Implemented December 8, 2026 (`T-035`).**
+2. **Accounts or sync.** Keep follows across phones and let a family share one list. **Deferred** (see below).
+3. **Live delays.** Show "running 15 min behind" and shift alert times to match. **Deferred until the admin page exists.**
+4. **Results.** Show times and places when an event finishes, with an optional alert. **Deferred until the admin page exists.**
+5. **Heat and lane details.** Tell people exactly where to look, such as "Heat 3, Lane 5." **Design proposed** (see below).
+6. **Add to calendar.** Export followed events to Apple or Google Calendar.
+7. **Alert settings.** Choose how early alerts come, or mute a meet.
+8. **Venue info.** Map, parking, and session start times.
+9. **Offline mode.** Keep the schedule cached for gyms and pools with bad signal.
+10. **Search and filters.** Find athletes by team and filter the day by session.
+
+Web push (building on `T-033`'s service worker) is also **in progress**.
+
+**Delays and results wait for the admin page.** Someone has to say an event is running behind or enter a result, so both are built after an admin page exists that can record them and notify spectators.
+
+**Accounts are deferred.** Accounts will be required for admins when the admin side is built. Spectators stay anonymous, with follows saved on the device; the shared follow-list link covers moving follows between devices. An optional spectator sign-in (for example, a magic link by email) for people who want sync is worth considering later, not now. Reasons: parents at a meet need the schedule in seconds, not a sign-up form; login, password resets, email, and security are real work; and storing personal data brings privacy obligations.
+
+#### Sport-specific event details (heat, lane, and others)
+
+**Status: Approved December 8, 2026; implementation next**
+
+Goal: show details such as Heat and Lane for sports that use them, without empty or meaningless fields for sports like dance.
+
+- Each meet has a sport, and each sport has a template listing the detail fields that apply: swimming and track get Heat and Lane; gymnastics gets Rotation or Apparatus; dance gets Studio, Category, and Order.
+- Events (and, where the value belongs to one athlete, registrations) store those details as optional fields. One data model serves every sport, and a new sport is just a new template.
+- The UI shows only fields that have values, so a dance schedule never shows an empty "Lane."
+- The admin page later uses the same template to decide which fields to ask for.
+- Details that belong to the whole event (such as heat or rotation) go on the event; details that belong to one athlete in it (such as lane or performance order) go on the registration.
+
+**Storage — Approved December 8, 2026:** no new tables; one migration.
+
+- `Meet` gets a `Sport` column (for example `track`, `swim`, `dance`).
+- `Event` gets an optional `Details` JSON text column, such as `{"heat": 3}` or `{"rotation": "Vault"}`.
+- `Registration` gets an optional `Details` JSON text column, such as `{"lane": 5}` or `{"order": 12}`.
+- Sport templates live in code, not the database: each lists the fields a sport uses, their labels, and whether they belong to the event or the registration. Adding a sport means editing that list.
+- The API validates `Details` against the meet's sport template when data is saved, because the database cannot check JSON contents.
+
+Alternatives considered: a typed column per field (simple queries, but a migration for every new sport and mostly empty columns) and new template/detail tables (most flexible, but extra joins and admin screens that only pay off once organizers can define their own sports). Move to tables if that need arrives.
 
 **Working agreement:** Propose a manageable change, let the user approve or modify it, then implement, explain, and verify it. Ask before major architectural changes. Keep this status and the roadmap current as milestones are completed.
 
@@ -361,7 +406,7 @@ This relationship supports the core use case:
 - A spectator may follow multiple participants.
 - The application can filter activities through participant entries.
 
-The initial event implementation should use one start time and one text location per event. Relay teams, heats, flights, lanes, results, and live status information are future extensions.
+The initial event implementation should use one start time and one text location per event. Relay teams, heats, flights, lanes, results, and live status information are future extensions. Heats, lanes, and other sport-specific details have an approved design: optional `Details` JSON on Event and Registration, chosen by a per-sport template, plus `Meet.Sport` (see "Sport-specific event details" under Start Here Next Time).
 
 ### Spectator selections / following
 
@@ -414,7 +459,7 @@ These ideas were discussed in the conversation but are intentionally outside the
 - Image/PDF schedule import, AI extraction, webpage/CSV import, and persisted imported schedules.
 - Live updates, results, delays, notifications, and athlete mode.
 - Hosted production persistence. SQLite remains local development storage; PostgreSQL is the likely future hosted provider.
-- Hosting the frontend. Whatever host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload (the Vite dev and preview servers already do this).
+- Hosting the frontend for launch. PR previews already run on Vercel with demo data (T-036, `docs/preview-deployments.md`); whatever launch host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload.
 - Manual browser visual review of the complete responsive and keyboard-accessible viewer flow.
 
 ### Approved next sharing/avatar decision
@@ -473,7 +518,7 @@ Scope principles:
 - Image/PDF import, a sample extraction draft, editable review, and confirmation.
 - Real AI extraction, provider selection, and persisted imported meets.
 - Webpage/CSV imports and broader organizer tools.
-- Delay recalculation, AI interpretation of updates, notifications, and results.
+- Delay recalculation, AI interpretation of updates, and results. Delays and results are built after the admin page exists (decided December 8, 2026).
 - Authentication, organizer authorization, sharing/themes, and import work remain deferred until the viewer review is complete and a new scope decision is made.
 
 ## 12. Learning and Portfolio Goals
@@ -545,7 +590,7 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 2. What is the smallest relational schema that cleanly supports the spectator flow?
 3. Legacy code may continue using “meet” temporarily, but user-facing product terminology should use “event.”
 4. How are short event codes generated, kept unique, validated, and expired?
-5. Do spectators need accounts, or should the MVP be anonymous?
+5. Do spectators need accounts, or should the MVP be anonymous? *(Answered December 8, 2026: spectators stay anonymous with on-device follows; accounts for admins only; optional spectator sign-in may come later.)*
 6. How should followed-participant selections be modeled when API-backed persistence is added after the viewer milestone?
 7. Are teams/groups required for the first track-meet dataset, or can that relationship wait?
 8. Should locations be their own records or simple fields in the MVP?
@@ -583,6 +628,10 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Decided — December 4, 2026 (`T-028`) | Individual schedules use a back-link breadcrumb and an athlete hero instead of the full meet banner. | The full banner repeated the dashboard and competed with the person; chosen from four mockups (options C and D combined). |
 | Decided — December 4, 2026 (`T-029`) | Put each viewer screen in the URL using a small hand-written router instead of React Router. | Back, Forward, and reload should keep the spectator's place. Five addresses do not justify a library, and readable history code supports the learning goal. Revisit if pages multiply. |
 | Decided — December 4, 2026 (`T-030`) | Use a compact meet banner on phones; keep the full banner on desktop. | On a phone the full banner took about 40% of the first screen; people and schedules matter more there. |
+| Decided — December 8, 2026 | Build the shared whole-follow-list link and web push next on the spectator side. | Sharing a list also covers moving follows between devices; push makes alerts reliable when BeThere is closed. |
+| Decided — December 8, 2026 | Defer live delays and results until the admin page exists. | Someone has to record a delay or a result before spectators can be told about it. |
+| Decided — December 8, 2026 | Require accounts for admins only; spectators stay anonymous with on-device follows. Optional spectator sign-in may be considered later. | Avoids sign-up friction at meets, auth work, and storing personal data while the shared link handles device moves. |
+| Decided — December 8, 2026 | Store sport-specific details as optional fields chosen by a per-sport template in code: `Meet.Sport`, plus a `Details` JSON column on Event (heat, rotation) and Registration (lane, order). Show only fields with values. | One data model and no new tables for every sport; dance never shows an empty Lane; the admin page reuses the template. Typed columns and template tables were considered and rejected for now. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 
