@@ -88,7 +88,7 @@
 
 Before designing the admin (organizer) and participant sides, the spectator side has this backlog, brainstormed December 8, 2026:
 
-1. **Share your whole follow list.** One link opens every athlete you follow, and the person who opens it can follow all of them in one tap. **In progress.**
+1. **Share your whole follow list.** One link opens every athlete you follow, and the person who opens it can follow all of them in one tap. **Implemented December 8, 2026 (`T-035`).**
 2. **Accounts or sync.** Keep follows across phones and let a family share one list. **Deferred** (see below).
 3. **Live delays.** Show "running 15 min behind" and shift alert times to match. **Deferred until the admin page exists.**
 4. **Results.** Show times and places when an event finishes, with an optional alert. **Deferred until the admin page exists.**
@@ -107,7 +107,7 @@ Web push (building on `T-033`'s service worker) is also **in progress**.
 
 #### Sport-specific event details (heat, lane, and others)
 
-**Status: Proposed December 8, 2026; the user likes the heat/lane idea, design not yet confirmed**
+**Status: Approved December 8, 2026; implementation next**
 
 Goal: show details such as Heat and Lane for sports that use them, without empty or meaningless fields for sports like dance.
 
@@ -115,7 +115,17 @@ Goal: show details such as Heat and Lane for sports that use them, without empty
 - Events (and, where the value belongs to one athlete, registrations) store those details as optional fields. One data model serves every sport, and a new sport is just a new template.
 - The UI shows only fields that have values, so a dance schedule never shows an empty "Lane."
 - The admin page later uses the same template to decide which fields to ask for.
-- Open question: which details belong to the event and which to the registration. A heat is often its own scheduled event, while a lane or performance order belongs to one athlete in that event, so lane and order likely live on `Registration`.
+- Details that belong to the whole event (such as heat or rotation) go on the event; details that belong to one athlete in it (such as lane or performance order) go on the registration.
+
+**Storage — Approved December 8, 2026:** no new tables; one migration.
+
+- `Meet` gets a `Sport` column (for example `track`, `swim`, `dance`).
+- `Event` gets an optional `Details` JSON text column, such as `{"heat": 3}` or `{"rotation": "Vault"}`.
+- `Registration` gets an optional `Details` JSON text column, such as `{"lane": 5}` or `{"order": 12}`.
+- Sport templates live in code, not the database: each lists the fields a sport uses, their labels, and whether they belong to the event or the registration. Adding a sport means editing that list.
+- The API validates `Details` against the meet's sport template when data is saved, because the database cannot check JSON contents.
+
+Alternatives considered: a typed column per field (simple queries, but a migration for every new sport and mostly empty columns) and new template/detail tables (most flexible, but extra joins and admin screens that only pay off once organizers can define their own sports). Move to tables if that need arrives.
 
 **Working agreement:** Propose a manageable change, let the user approve or modify it, then implement, explain, and verify it. Ask before major architectural changes. Keep this status and the roadmap current as milestones are completed.
 
@@ -386,7 +396,7 @@ This relationship supports the core use case:
 - A spectator may follow multiple participants.
 - The application can filter activities through participant entries.
 
-The initial event implementation should use one start time and one text location per event. Relay teams, heats, flights, lanes, results, and live status information are future extensions. Heats, lanes, and other sport-specific details now have a proposed design: optional fields chosen by a per-sport template (see "Sport-specific event details" under Start Here Next Time).
+The initial event implementation should use one start time and one text location per event. Relay teams, heats, flights, lanes, results, and live status information are future extensions. Heats, lanes, and other sport-specific details have an approved design: optional `Details` JSON on Event and Registration, chosen by a per-sport template, plus `Meet.Sport` (see "Sport-specific event details" under Start Here Next Time).
 
 ### Spectator selections / following
 
@@ -611,7 +621,7 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Decided — December 8, 2026 | Build the shared whole-follow-list link and web push next on the spectator side. | Sharing a list also covers moving follows between devices; push makes alerts reliable when BeThere is closed. |
 | Decided — December 8, 2026 | Defer live delays and results until the admin page exists. | Someone has to record a delay or a result before spectators can be told about it. |
 | Decided — December 8, 2026 | Require accounts for admins only; spectators stay anonymous with on-device follows. Optional spectator sign-in may be considered later. | Avoids sign-up friction at meets, auth work, and storing personal data while the shared link handles device moves. |
-| Proposed — December 8, 2026 | Store sport-specific event details (Heat, Lane, Rotation, Order, and others) as optional fields chosen by a per-sport template, and show only fields with values. | One data model for every sport; sports like dance never show an empty Lane, and the admin page can reuse the template. |
+| Decided — December 8, 2026 | Store sport-specific details as optional fields chosen by a per-sport template in code: `Meet.Sport`, plus a `Details` JSON column on Event (heat, rotation) and Registration (lane, order). Show only fields with values. | One data model and no new tables for every sport; dance never shows an empty Lane; the admin page reuses the template. Typed columns and template tables were considered and rejected for now. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 
