@@ -1,3 +1,4 @@
+using BeThere.Services.Push;
 using MeetCG.Services;
 using MeetDb.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -27,10 +28,27 @@ public class BeThereApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public MeetCodeGenerator? CodeGenerator { get; init; }
 
+    /// <summary>
+    /// Captures push messages instead of sending them over the network.
+    /// </summary>
+    public FakePushSender PushSender { get; } = new();
+
+    /// <summary>
+    /// Optional VAPID public key, to test the endpoint that hands it to browsers.
+    /// </summary>
+    public string? VapidPublicKey { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Anything other than "Development" skips DevelopmentDataSeeder.
         builder.UseEnvironment("Testing");
+
+        if (VapidPublicKey != null)
+        {
+            builder.UseSetting("WebPush:Subject", "mailto:test@example.com");
+            builder.UseSetting("WebPush:PublicKey", VapidPublicKey);
+            builder.UseSetting("WebPush:PrivateKey", "test-private-key");
+        }
 
         builder.ConfigureServices(services =>
         {
@@ -41,6 +59,15 @@ public class BeThereApiFactory : WebApplicationFactory<Program>
             _connection.Open();
             services.AddDbContext<MeetDbContext>(options =>
                 options.UseSqlite(_connection));
+
+            // Tests drive PushAlertService directly with a chosen clock, so the
+            // background scheduler is not started.
+            ServiceDescriptor? scheduler = services.SingleOrDefault(descriptor =>
+                descriptor.ImplementationType == typeof(PushAlertScheduler));
+            if (scheduler != null) services.Remove(scheduler);
+
+            services.RemoveAll<IPushSender>();
+            services.AddSingleton<IPushSender>(PushSender);
 
             if (CodeGenerator != null)
             {

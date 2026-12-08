@@ -9,6 +9,8 @@ public class MeetDbContext : DbContext
     public DbSet<Event> Events { get; set; }
     public DbSet<Participant> Participants { get; set; }
     public DbSet<Registration> Registrations { get; set; }
+    public DbSet<PushSubscription> PushSubscriptions { get; set; }
+    public DbSet<SentPushAlert> SentPushAlerts { get; set; }
 
     public MeetDbContext(DbContextOptions<MeetDbContext> options) : base(options)
     {
@@ -74,6 +76,60 @@ public class MeetDbContext : DbContext
             registrationEntity.HasOne(registration => registration.Event)
                 .WithMany(eventItem => eventItem.Registrations)
                 .HasForeignKey(registration => registration.EventId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<PushSubscription>(subscriptionEntity =>
+        {
+            subscriptionEntity.Property(subscription => subscription.Endpoint)
+                .HasMaxLength(1000)
+                .IsRequired();
+
+            subscriptionEntity.Property(subscription => subscription.P256dh)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            subscriptionEntity.Property(subscription => subscription.Auth)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            subscriptionEntity.Property(subscription => subscription.FollowedParticipantIds)
+                .HasMaxLength(2000);
+
+            // One row per browser per meet; following someone new updates it.
+            subscriptionEntity.HasIndex(subscription => new
+            {
+                subscription.Endpoint,
+                subscription.MeetId
+            }).IsUnique();
+
+            subscriptionEntity.HasOne(subscription => subscription.Meet)
+                .WithMany()
+                .HasForeignKey(subscription => subscription.MeetId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SentPushAlert>(sentAlertEntity =>
+        {
+            sentAlertEntity.Property(sentAlert => sentAlert.Status)
+                .HasMaxLength(10)
+                .IsRequired();
+
+            // The database itself refuses a second copy of the same alert.
+            sentAlertEntity.HasIndex(sentAlert => new
+            {
+                sentAlert.PushSubscriptionId,
+                sentAlert.EventId,
+                sentAlert.Status
+            }).IsUnique();
+
+            sentAlertEntity.HasOne(sentAlert => sentAlert.PushSubscription)
+                .WithMany(subscription => subscription.SentAlerts)
+                .HasForeignKey(sentAlert => sentAlert.PushSubscriptionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            sentAlertEntity.HasOne(sentAlert => sentAlert.Event)
+                .WithMany()
+                .HasForeignKey(sentAlert => sentAlert.EventId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

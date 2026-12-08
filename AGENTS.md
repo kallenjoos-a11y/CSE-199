@@ -21,7 +21,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-034`.
+- `tasks/` — concise task records, currently through `T-035`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 
 ## Current architecture
@@ -45,6 +45,7 @@ The API currently supports:
 - Registration create/list/get/delete. Registration does not have a PUT route by deliberate design; registrations are created or removed rather than edited in place.
 - Same-meet validation for registrations.
 - Database uniqueness for one participant/event registration.
+- Web push (T-035): push subscriptions per browser and meet (`/bt/push/...`), a background scheduler that sends "starting soon" / "live now" alerts with dedupe, and VAPID keys from configuration (`WebPush` section; `--generate-vapid-keys` prints a pair). Push is off when no keys are configured.
 - Development seed data: five generated meets plus the realistic `FALL` meet (`Front Range Fall Classic`), with events, participants, and registrations.
 
 Important backend files include:
@@ -73,7 +74,7 @@ The frontend currently:
 - Opens individual participant schedules with a back-link breadcrumb (instead of the full meet banner), an athlete hero tinted in the participant's avatar color, name, team, schedule cards, and a three-dot actions menu.
 - Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
 - Uses reusable participant three-dot menus on My People rows and individual schedules. Each menu contains Share schedule and state-aware Follow/Unfollow actions.
-- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js` while the app is open. Timing rules live in `frontend/src/utils/eventAlerts.js`; full web push is the planned next step.
+- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js`. With web push (T-035) the server sends those alerts even when the app is closed (`utils/webPush.js`, `hooks/usePushAlerts.js`); without server keys the open app shows them itself. Timing rules live in `frontend/src/utils/eventAlerts.js` and are mirrored in `backend/BeThere/Services/Push/PushAlertRules.cs`.
 - Uses a welcoming pre-meet join screen with a meet-code form, “No account required” message, and three-step explanation.
 
 Important frontend files include:

@@ -1,7 +1,7 @@
 // Thin wrapper around the browser Notification and service worker APIs.
 // Notifications are shown through the service worker registration when one
 // is available, because that is what Android Chrome requires and what web
-// push will use later.
+// push messages use too (see webPush.js).
 
 const SERVICE_WORKER_URL = '/sw.js'
 
@@ -32,7 +32,7 @@ export function registerServiceWorker() {
 export async function showBrowserNotification({ title, body, tag, url }) {
   if (getNotificationPermission() !== 'granted') return false
 
-  const options = { body, tag, data: { url }, icon: '/favicon.svg' }
+  const options = { body, tag, data: { url }, icon: '/icons/icon-192.png' }
 
   try {
     const registration = await registerServiceWorker()

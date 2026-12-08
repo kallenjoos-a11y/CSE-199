@@ -15,13 +15,17 @@ import {
   requestNotificationPermission,
   showBrowserNotification,
 } from '../utils/browserNotifications'
+import { ensurePushSubscription, stopPushForMeet } from '../utils/webPush'
+import usePushAlerts from './usePushAlerts'
 
 // How often the open app re-checks the clock for live and starting-soon events.
 export const ALERT_CHECK_INTERVAL_MS = 30_000
 
 // Keeps a ticking clock, works out which followed events are live or starting
-// soon, and (when the viewer opted in) shows one browser notification per
-// event and status.
+// soon, and (when the viewer opted in) alerts them. With web push the server
+// sends the alerts, even when BeThere is closed; without it (no server keys,
+// or an iPhone Safari tab) the open app shows one browser notification per
+// event and status itself.
 export default function useEventAlerts(meet, followedParticipantIds) {
   const meetCode = meet?.meet.code ?? null
   const [now, setNow] = useState(() => Date.now())
@@ -45,8 +49,16 @@ export default function useEventAlerts(meet, followedParticipantIds) {
     [meet, followedParticipantIds, now]
   )
 
+  const pushActive = usePushAlerts(
+    meetCode,
+    followedParticipantIds,
+    alertsEnabled && permission === 'granted'
+  )
+
   useEffect(() => {
     if (!alertsEnabled || permission !== 'granted' || meetCode === null) return
+    // The server is sending these as push messages; don't show them twice.
+    if (pushActive) return
 
     const sentKeys = new Set(readSentAlertKeys(meetCode))
     const currentKeys = alerts.map(getAlertKey)
@@ -65,7 +77,7 @@ export default function useEventAlerts(meet, followedParticipantIds) {
 
     // Only remember keys that can still fire, so storage stays small.
     writeSentAlertKeys(meetCode, currentKeys.filter((key) => sentKeys.has(key)))
-  }, [alerts, alertsEnabled, permission, meetCode, now])
+  }, [alerts, alertsEnabled, permission, meetCode, now, pushActive])
 
   const setEnabled = useCallback((enabled) => {
     if (meetCode === null) return
@@ -78,11 +90,26 @@ export default function useEventAlerts(meet, followedParticipantIds) {
       ? await requestNotificationPermission()
       : getNotificationPermission()
 
+    // Subscribe straight away, while the tap still counts as the user's
+    // action (Safari is strict about this). usePushAlerts then saves it.
+    if (result === 'granted') await ensurePushSubscription()
+
     setPermission(result)
     setEnabled(result === 'granted')
   }, [setEnabled])
 
-  const disableAlerts = useCallback(() => setEnabled(false), [setEnabled])
+  const disableAlerts = useCallback(() => {
+    setEnabled(false)
+    if (meetCode !== null) stopPushForMeet(meetCode)
+  }, [setEnabled, meetCode])
 
-  return { now, alerts, alertsEnabled, permission, enableAlerts, disableAlerts }
+  return {
+    now,
+    alerts,
+    alertsEnabled,
+    permission,
+    pushActive,
+    enableAlerts,
+    disableAlerts,
+  }
 }

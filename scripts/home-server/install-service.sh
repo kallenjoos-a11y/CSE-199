@@ -8,6 +8,11 @@
 # It runs as your own user (not root), listens only on this laptop
 # (127.0.0.1:5069), and keeps the database in ~/bethere/data/bethere.db.
 # Tailscale Serve is what makes it reachable from your phone over HTTPS.
+#
+# It also creates ~/bethere/data/push.env the first time: the web push (VAPID)
+# keys that let BeThere send alerts to phones while the app is closed. That
+# file is private to this laptop and is never committed. Running this script
+# again keeps the existing keys, so phones stay subscribed.
 
 set -euo pipefail
 
@@ -20,6 +25,35 @@ if [ ! -f "$install_root/app/BeThere.dll" ]; then
 fi
 
 mkdir -p "$install_root/data"
+
+push_env="$install_root/data/push.env"
+if [ ! -f "$push_env" ]; then
+  echo "==> Creating web push keys in $push_env"
+
+  # Push services want a way to reach whoever runs the server. Use the
+  # laptop's Tailscale HTTPS address when there is one (Apple rejects
+  # localhost addresses), or set BETHERE_PUSH_CONTACT to "mailto:you@example.com".
+  contact="${BETHERE_PUSH_CONTACT:-}"
+  if [ -z "$contact" ] && command -v tailscale >/dev/null; then
+    dns_name="$(tailscale status --json 2>/dev/null | sed -n 's/.*"DNSName": *"\([^"]*\)\.".*/\1/p' | head -n 1)"
+    if [ -n "$dns_name" ]; then contact="https://$dns_name"; fi
+  fi
+  contact="${contact:-mailto:bethere-test@example.com}"
+
+  (
+    umask 077
+    {
+      echo "# BeThere web push keys. Keep this file private; do not commit it."
+      echo "# Deleting it and running install-service.sh again makes new keys,"
+      echo "# and every phone then has to turn alerts on again."
+      dotnet "$install_root/app/BeThere.dll" --generate-vapid-keys
+      echo "WebPush__Subject=$contact"
+    } > "$push_env"
+  )
+  echo "    Push contact: $contact"
+else
+  echo "==> Keeping the existing web push keys in $push_env"
+fi
 
 echo "==> Writing /etc/systemd/system/bethere.service (you may be asked for your password)"
 sudo tee /etc/systemd/system/bethere.service >/dev/null <<UNIT
@@ -39,13 +73,15 @@ Environment=ASPNETCORE_URLS=http://127.0.0.1:5069
 Environment="ConnectionStrings__MeetDatabase=Data Source=$install_root/data/bethere.db"
 Environment=SeedDemoData=true
 Environment=DOTNET_NOLOGO=1
+EnvironmentFile=-$push_env
 
 [Install]
 WantedBy=multi-user.target
 UNIT
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now bethere
+sudo systemctl enable bethere
+sudo systemctl restart bethere
 sleep 3
 systemctl --no-pager --lines=5 status bethere || true
 
