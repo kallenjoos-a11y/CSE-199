@@ -1,7 +1,19 @@
+using BeThere.Services.Push;
 using MeetCG.Services;
 using MeetDb.Data;
 using MeetS.Services;
 using Microsoft.EntityFrameworkCore;
+
+// `dotnet BeThere.dll --generate-vapid-keys` prints a fresh pair of web push
+// keys in the format of ~/bethere/data/push.env, then exits without starting
+// the server. scripts/home-server/install-service.sh uses it.
+if (args.Contains("--generate-vapid-keys"))
+{
+    (string publicKey, string privateKey) = VapidKeyGenerator.Generate();
+    Console.WriteLine($"WebPush__PublicKey={publicKey}");
+    Console.WriteLine($"WebPush__PrivateKey={privateKey}");
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +31,16 @@ builder.Services.AddScoped<ParticipantService>();
 builder.Services.AddScoped<RegistrationService>();
 
 builder.Services.AddSingleton<MeetCodeGenerator>();
+
+// Web push: phones get "starting soon" / "live now" alerts even when BeThere
+// is closed. Keys come from configuration (environment variables on the
+// laptop); without them the scheduler stays idle.
+builder.Services.Configure<PushOptions>(
+    builder.Configuration.GetSection(PushOptions.SectionName));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient<IPushSender, WebPushSender>();
+builder.Services.AddScoped<PushAlertService>();
+builder.Services.AddHostedService<PushAlertScheduler>();
 
 var app = builder.Build();
 

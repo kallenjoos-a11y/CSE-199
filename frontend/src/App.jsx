@@ -208,11 +208,12 @@ function App() {
     alerts,
     alertsEnabled,
     permission,
+    pushActive,
     enableAlerts,
     disableAlerts,
-  } = useEventAlerts(activeMeet, shownParticipantIds)
+  } = useEventAlerts(activeMeet, shownParticipantIds, followedParticipantIds)
 
-  // The service worker shows notifications today and receives web push later.
+  // The service worker shows notifications and receives web push messages.
   useEffect(() => {
     registerServiceWorker()
   }, [])
@@ -453,6 +454,7 @@ function App() {
             <AlertsToggle
               permission={permission}
               alertsEnabled={alertsEnabled}
+              pushActive={pushActive}
               onEnable={enableAlerts}
               onDisable={disableAlerts}
             />

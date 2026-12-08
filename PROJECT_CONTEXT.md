@@ -1,6 +1,6 @@
 # Event Software — Project Context
 
-**Last Updated:** December 8, 2026 (through `T-036`)
+**Last Updated:** December 8, 2026 (through `T-037`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
@@ -70,6 +70,16 @@
 - Reuse the same menu component on My People rows and individual participant schedules.
 - Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
 - Keep future actions, such as good-luck messages, out of the menu until they are implemented.
+
+### Approved web push alerts
+
+**Status: Implemented December 8, 2026 (T-037)**
+
+- Followed people's "starting soon" (10 minutes before) and "live now" alerts reach phones even when BeThere is closed, through standard web push. iPhone needs the home-screen app (iOS 16.4+); Android Chrome works directly.
+- No accounts: each browser's push subscription is stored per meet with its followed participant IDs, and updated when follows change.
+- The API runs the scheduler and records each sent alert, so each phone gets each alert once. Timing and wording match the in-app rules.
+- VAPID keys live in configuration (`~/bethere/data/push.env` on the laptop), never in git. Without keys the app keeps open-app alerts only.
+- Next: a live test meet on the laptop, then organizer-driven live status.
 
 ### Approved live event alerts (in-app first)
 
