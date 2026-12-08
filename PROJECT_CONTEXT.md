@@ -1,6 +1,6 @@
 # Event Software — Project Context
 
-**Last Updated:** December 8, 2026 (through `T-035`)
+**Last Updated:** December 8, 2026 (through `T-036`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
@@ -404,7 +404,7 @@ These ideas were discussed in the conversation but are intentionally outside the
 - Image/PDF schedule import, AI extraction, webpage/CSV import, and persisted imported schedules.
 - Live updates, results, delays, notifications, and athlete mode.
 - Hosted production persistence. SQLite remains local development storage; PostgreSQL is the likely future hosted provider.
-- Hosting the frontend. Whatever host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload (the Vite dev and preview servers already do this).
+- Hosting the frontend for launch. PR previews already run on Vercel with demo data (T-036, `docs/preview-deployments.md`); whatever launch host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload.
 - Manual browser visual review of the complete responsive and keyboard-accessible viewer flow.
 
 ### Approved next sharing/avatar decision
