@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { fakeMeet, installFakeApi } from './test/fakeApi'
 
@@ -389,5 +389,106 @@ describe('views in the address bar', () => {
     const myPeople = await screen.findByRole('region', { name: 'My People' })
     expect(within(myPeople).getByRole('button', { name: 'Theo Park' })).toBeInTheDocument()
     expect(localStorage.getItem(FOLLOWED_KEY)).toBeNull()
+  })
+})
+
+describe('sharing everyone you follow', () => {
+  it('copies one link with every followed person', async () => {
+    installFakeApi()
+    localStorage.setItem(ACTIVE_MEET_KEY, 'FALL')
+    localStorage.setItem(FOLLOWED_KEY, JSON.stringify([11, 12]))
+    window.history.replaceState({}, '', '/meet/FALL')
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+    render(<App />)
+
+    const myPeople = await screen.findByRole('region', { name: 'My People' })
+    await user.click(within(myPeople).getByRole('button', { name: 'Share all' }))
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/meet/FALL?participants=11%2C12`
+    )
+    expect(within(myPeople).getByRole('status')).toHaveTextContent('Link copied')
+  })
+
+  it('hides Share all when following only one person', async () => {
+    installFakeApi()
+    localStorage.setItem(ACTIVE_MEET_KEY, 'FALL')
+    localStorage.setItem(FOLLOWED_KEY, JSON.stringify([11]))
+    window.history.replaceState({}, '', '/meet/FALL')
+    render(<App />)
+
+    const myPeople = await screen.findByRole('region', { name: 'My People' })
+    expect(within(myPeople).queryByRole('button', { name: 'Share all' })).toBeNull()
+  })
+
+  it('shows a shared group and follows all of them in one tap', async () => {
+    installFakeApi()
+    window.history.replaceState({}, '', '/meet/FALL?participants=11,12')
+    const user = userEvent.setup()
+    render(<App />)
+
+    await screen.findByRole('heading', { name: 'My Schedule' })
+    expect(eventNamesOnScreen()).toEqual(['100m Dash', 'Long Jump', 'Shot Put'])
+    const banner = screen.getByRole('region', { name: 'Shared schedule' })
+    expect(banner).toHaveTextContent('Maya Lopez and Theo Park')
+
+    await user.click(within(banner).getByRole('button', { name: 'Follow all 2' }))
+
+    expect(JSON.parse(localStorage.getItem(FOLLOWED_KEY))).toEqual([11, 12])
+    expect(screen.queryByRole('region', { name: 'Shared schedule' })).toBeNull()
+    expect(window.location.pathname).toBe('/meet/FALL/my-schedule')
+    expect(window.location.search).toBe('')
+    expect(eventNamesOnScreen()).toEqual(['100m Dash', 'Long Jump', 'Shot Put'])
+  })
+
+  it('adds shared people to an existing follow list without losing anyone', async () => {
+    installFakeApi()
+    localStorage.setItem(FOLLOWED_KEY, JSON.stringify([11]))
+    window.history.replaceState({}, '', '/meet/FALL?participants=12')
+    const user = userEvent.setup()
+    render(<App />)
+
+    const banner = await screen.findByRole('region', { name: 'Shared schedule' })
+    await user.click(within(banner).getByRole('button', { name: 'Follow' }))
+
+    expect(JSON.parse(localStorage.getItem(FOLLOWED_KEY))).toEqual([11, 12])
+  })
+
+  it('goes back to your own people without saving the shared ones', async () => {
+    installFakeApi()
+    localStorage.setItem(FOLLOWED_KEY, JSON.stringify([11]))
+    window.history.replaceState({}, '', '/meet/FALL?participants=12')
+    const user = userEvent.setup()
+    render(<App />)
+
+    await screen.findByRole('heading', { name: 'My Schedule' })
+    expect(eventNamesOnScreen()).toEqual(['Shot Put'])
+
+    await user.click(screen.getByRole('button', { name: 'Show my people' }))
+
+    expect(eventNamesOnScreen()).toEqual(['100m Dash', 'Long Jump'])
+    expect(window.location.search).toBe('')
+    expect(JSON.parse(localStorage.getItem(FOLLOWED_KEY))).toEqual([11])
+  })
+
+  it('keeps your own follow list when you follow someone during a shared visit', async () => {
+    installFakeApi()
+    localStorage.setItem(FOLLOWED_KEY, JSON.stringify([11]))
+    window.history.replaceState({}, '', '/meet/FALL?participants=12')
+    const user = userEvent.setup()
+    render(<App />)
+
+    await screen.findByRole('heading', { name: 'My Schedule' })
+    await user.click(viewsNav().getByRole('button', { name: 'Dashboard' }))
+    const theoRow = within(screen.getByRole('region', { name: 'My People' }))
+      .getByRole('button', { name: 'Options for Theo Park' })
+      .closest('li')
+    await user.click(within(theoRow).getByRole('button', { name: 'Options for Theo Park' }))
+    await user.click(within(theoRow).getByRole('button', { name: 'Follow' }))
+
+    expect(JSON.parse(localStorage.getItem(FOLLOWED_KEY))).toEqual([11, 12])
+    const banner = screen.getByRole('region', { name: 'Shared schedule' })
+    expect(banner).toHaveTextContent('You already follow everyone here.')
   })
 })

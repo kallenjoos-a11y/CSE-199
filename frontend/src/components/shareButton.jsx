@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { buildScheduleShareUrl } from '../utils/shareLinks'
 import './shareButton.css'
 
-function ShareButton({ meetCode, participantIds, label = 'Share schedule' }) {
+function ShareButton({
+  meetCode,
+  participantIds,
+  label = 'Share schedule',
+  shareText = 'View this BeThere schedule',
+  className = '',
+}) {
   const [status, setStatus] = useState('')
   const shareUrl = buildScheduleShareUrl(meetCode, participantIds)
 
@@ -11,7 +17,7 @@ function ShareButton({ meetCode, participantIds, label = 'Share schedule' }) {
       if (navigator.share) {
         await navigator.share({
           title: 'BeThere schedule',
-          text: 'View this BeThere schedule',
+          text: shareText,
           url: shareUrl,
         })
         setStatus('Shared')
@@ -27,7 +33,7 @@ function ShareButton({ meetCode, participantIds, label = 'Share schedule' }) {
   }
 
   return (
-    <div className="share-control">
+    <div className={`share-control ${className}`.trim()}>
       <button type="button" onClick={handleShare}>
         {label}
       </button>
