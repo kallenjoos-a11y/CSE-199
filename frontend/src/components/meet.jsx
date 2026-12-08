@@ -11,6 +11,10 @@ function Meet({
   meet,
   now = null,
   followedParticipantIds,
+  // Whose events to show. Defaults to the follow list; a share link passes
+  // its own people here while follow buttons keep using the saved list.
+  shownParticipantIds = followedParticipantIds,
+  isSharedView = false,
   onFollowedParticipantIdsChange,
   onViewDashboard,
   onViewFullSchedule,
@@ -28,9 +32,9 @@ function Meet({
     )
   }
 
-  const followedIds = new Set(followedParticipantIds)
+  const shownIds = new Set(shownParticipantIds)
   const followedParticipants = meet.participants.filter((participant) =>
-    followedIds.has(participant.id)
+    shownIds.has(participant.id)
   )
   const participantsById = new Map(
     meet.participants.map((participant) => [participant.id, participant])
@@ -38,7 +42,7 @@ function Meet({
   const upcomingActivities = [...meet.activities]
     .filter((activity) =>
       meet.entries.some((entry) =>
-        entry.activityId === activity.id && followedIds.has(entry.participantId)
+        entry.activityId === activity.id && shownIds.has(entry.participantId)
       )
     )
     .sort(
@@ -65,6 +69,8 @@ function Meet({
             followedParticipantIds={followedParticipantIds}
             onToggleParticipant={handleToggleParticipant}
             onViewParticipant={onViewParticipant}
+            meetName={meet.meet.name}
+            subtitle={isSharedView ? 'Shared with you' : undefined}
             emptyMessage="You are not following anyone yet."
           />
           <button
@@ -96,7 +102,7 @@ function Meet({
             </div>
           </div>
 
-          {followedIds.size === 0 ? (
+          {shownIds.size === 0 ? (
             <div className="dashboard__empty">
               <p>Follow someone to see their events here.</p>
               <button
@@ -116,7 +122,7 @@ function Meet({
                 const participantsInActivity = meet.entries
                   .filter((entry) =>
                     entry.activityId === activity.id &&
-                    followedIds.has(entry.participantId)
+                    shownIds.has(entry.participantId)
                   )
                   .map((entry) => participantsById.get(entry.participantId))
                   .filter(Boolean)

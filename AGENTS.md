@@ -21,7 +21,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-034`.
+- `tasks/` — concise task records, currently through `T-035`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 
 ## Current architecture
@@ -72,6 +72,7 @@ The frontend currently:
 - Shows a reusable full schedule with time-first event cards.
 - Opens individual participant schedules with a back-link breadcrumb (instead of the full meet banner), an athlete hero tinted in the participant's avatar color, name, team, schedule cards, and a three-dot actions menu.
 - Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
+- Shares every followed person in one link through "Share all" in My People (T-035). Opening a share link shows a "Shared with you" banner with "Follow all" and "Show my people"; the shared people never overwrite the viewer's own follow list.
 - Uses reusable participant three-dot menus on My People rows and individual schedules. Each menu contains Share schedule and state-aware Follow/Unfollow actions.
 - Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js` while the app is open. Timing rules live in `frontend/src/utils/eventAlerts.js`; full web push is the planned next step.
 - Uses a welcoming pre-meet join screen with a meet-code form, “No account required” message, and three-step explanation.
@@ -98,7 +99,7 @@ Important frontend files include:
 - No sign-in or authentication flow should be added silently.
 - Do not add organizer tools, participant identity across separate meets, AI/PDF/image schedule import, live updates, results, notifications, or athlete mode without an explicit scope decision.
 - Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
-- Keep participant management and sharing attached to the participant through the three-dot menu rather than restoring a dashboard-wide “Share My Schedule” button.
+- Keep participant management and single-person sharing in the three-dot menu. Sharing everyone at once is the "Share all" button in the My People heading (approved December 8, 2026), not a separate dashboard-wide button.
 - The individual schedule profile card should not repeat the meet name; the breadcrumb already provides that context.
 - Keep routing hand-written in `routes.js`/`useRoute.js` unless the user approves adding a router library.
 - Future actions such as “send good luck message” should stay out of the menu until implemented.
