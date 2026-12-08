@@ -1,0 +1,75 @@
+.shared-banner {
+  width: min(100%, var(--content-max-width));
+  margin-inline: auto;
+  padding: var(--space-6) var(--page-gutter) 0;
+}
+
+.shared-banner__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-coral);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.shared-banner__text p {
+  margin: 0;
+}
+
+.shared-banner__eyebrow {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.shared-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shared-banner__follow,
+.shared-banner__dismiss {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-navy);
+  border-radius: var(--radius-control);
+}
+
+.shared-banner__follow {
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.shared-banner__follow:hover {
+  background: var(--color-navy-dark);
+}
+
+.shared-banner__dismiss {
+  background: transparent;
+  color: var(--color-navy);
+}
+
+.shared-banner__dismiss:hover {
+  background: var(--color-coral-soft);
+}
+
+.shared-banner__note {
+  color: var(--color-muted);
+}
+
+@media (max-width: 480px) {
+  .shared-banner__actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+}

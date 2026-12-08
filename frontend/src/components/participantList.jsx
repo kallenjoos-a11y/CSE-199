@@ -1,6 +1,7 @@
 import './participantList.css'
 import Avatar from './avatar'
 import ParticipantActionsMenu from './participantActionsMenu'
+import ShareButton from './shareButton'
 
 function ParticipantList({
   participants,
@@ -9,6 +10,8 @@ function ParticipantList({
   onToggleParticipant,
   onViewParticipant,
   emptyMessage = 'No participants have been added to this meet yet.',
+  subtitle = "People you're following",
+  meetName = '',
 }) {
   if (participants.length === 0) {
     return (
@@ -23,8 +26,19 @@ function ParticipantList({
 
   return (
     <section className="participant-list" aria-labelledby="participants-heading">
-      <h2 id="participants-heading">My People</h2>
-      <p>People you're following</p>
+      <div className="participant-list__heading">
+        <h2 id="participants-heading">My People</h2>
+        {participants.length > 1 && (
+          <ShareButton
+            className="participant-list__share-all"
+            meetCode={meetCode}
+            participantIds={participants.map((participant) => participant.id)}
+            label="Share all"
+            shareText={`Follow ${participants.length} people${meetName ? ` at ${meetName}` : ''} on BeThere`}
+          />
+        )}
+      </div>
+      <p>{subtitle}</p>
 
       <ul className="participant-list__items">
         {participants.map((participant) => {
