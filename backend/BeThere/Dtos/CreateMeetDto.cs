@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BeThere.Sports;
 
 namespace BeThere.Dtos;
 
@@ -19,6 +20,17 @@ public class CreateMeetDto : IValidatableObject
     [Required]
     [StringLength(100)]
     public string TimeZoneId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The meet's sport, such as "track", "swim", "gymnastics", or "dance".
+    /// Optional; a missing sport means track.
+    /// </summary>
+    [StringLength(30)]
+    public string? Sport { get; set; }
+
+    /// <summary>The template key for Sport, lowercase, with the default filled in.</summary>
+    public string SportOrDefault =>
+        SportTemplates.Find(Sport)?.Sport ?? SportTemplates.DefaultSport;
 
     public IEnumerable<ValidationResult> Validate(
         ValidationContext validationContext)
@@ -86,6 +98,13 @@ public class CreateMeetDto : IValidatableObject
                     "The specified time zone is invalid.",
                     new[] { nameof(TimeZoneId) }));
             }
+        }
+
+        if (!string.IsNullOrWhiteSpace(Sport) && SportTemplates.Find(Sport) == null)
+        {
+            errors.Add(new ValidationResult(
+                $"Unknown sport. Use one of: {SportTemplates.KnownSportList}.",
+                new[] { nameof(Sport) }));
         }
 
         return errors;

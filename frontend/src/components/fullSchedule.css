@@ -63,6 +63,22 @@
   font-size: 1.35rem;
 }
 
+/* Sport-specific details such as "Heat 3 · Lane 5". */
+.full-schedule-card__details {
+  margin-top: var(--space-1);
+  color: var(--color-navy);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.full-schedule-card__person-details {
+  padding-left: var(--space-2);
+  border-left: 1px solid currentColor;
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
 .full-schedule-card__meta {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,7 @@
 namespace MeetM.Models;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using BeThere.Sports;
 
 public class Meet : IValidatableObject
 {
@@ -17,6 +19,22 @@ public class Meet : IValidatableObject
     [StringLength(100)]
     public string TimeZoneId { get; set; } = string.Empty;
     public string MeetCode { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The sport this meet is for, such as "track", "swim", or "dance".
+    /// It picks which detail fields (Heat, Lane, Order...) apply.
+    /// </summary>
+    [StringLength(30)]
+    public string Sport { get; set; } = SportTemplates.DefaultSport;
+
+    /// <summary>
+    /// The detail fields this meet's sport uses, with their labels, so the
+    /// frontend (and later the admin page) can show them in a fixed order.
+    /// Computed from the template in code; not stored in the database.
+    /// </summary>
+    [NotMapped]
+    public IReadOnlyList<SportDetailField> DetailFields =>
+        SportTemplates.Find(Sport)?.Fields ?? Array.Empty<SportDetailField>();
 
     public List<Event> Events { get; set; } = new();
 

@@ -42,6 +42,7 @@ function combineMeetData(
       startTime: event.startTime,
       endTime: event.endTime,
       location: event.location,
+      details: event.details ?? null,
     })),
     participants: apiParticipants.map((participant) => ({
       id: participant.id,
@@ -51,6 +52,7 @@ function combineMeetData(
     entries: apiRegistrations.map((registration) => ({
       participantId: registration.participantId,
       activityId: registration.eventId,
+      details: registration.details ?? null,
     })),
     meet: {
       id: apiMeet.id,
@@ -60,6 +62,8 @@ function combineMeetData(
       venue: apiMeet.location,
       endDate: apiMeet.endDate,
       timeZoneId: apiMeet.timeZoneId,
+      sport: apiMeet.sport ?? 'track',
+      detailFields: apiMeet.detailFields ?? [],
     },
   }
 }

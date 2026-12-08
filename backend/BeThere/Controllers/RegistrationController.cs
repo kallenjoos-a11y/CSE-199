@@ -1,4 +1,5 @@
 using BeThere.Dtos;
+using BeThere.Sports;
 using MeetM.Models;
 using MeetS.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -42,6 +43,27 @@ public class RegistrationController : ControllerBase
         int meetId,
         [FromBody] CreateRegistrationDto dto)
     {
+        string? sport = _registrationService.GetMeetSport(meetId);
+        if (sport == null)
+        {
+            return NotFound();
+        }
+
+        (dto.Details, List<string> errors) = SportTemplates.Validate(
+            sport,
+            DetailLevel.Registration,
+            dto.Details);
+
+        if (errors.Count > 0)
+        {
+            foreach (string error in errors)
+            {
+                ModelState.AddModelError(nameof(CreateRegistrationDto.Details), error);
+            }
+
+            return ValidationProblem(ModelState);
+        }
+
         if (_registrationService.RegistrationExists(
             meetId,
             dto.ParticipantId,

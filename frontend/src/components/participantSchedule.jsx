@@ -30,11 +30,13 @@ function ParticipantSchedule({
     )
   }
 
-  const activityIds = new Set(
+  // This person's entry for each of their events, which may carry a lane.
+  const entriesByActivityId = new Map(
     meet.entries
       .filter((entry) => entry.participantId === participant.id)
-      .map((entry) => entry.activityId)
+      .map((entry) => [entry.activityId, entry])
   )
+  const activityIds = new Set(entriesByActivityId.keys())
 
   const activities = meet.activities
     .filter((activity) => activityIds.has(activity.id))
@@ -80,8 +82,12 @@ function ParticipantSchedule({
                 key={activity.id}
                 now={now}
                 activity={activity}
-                participants={[participant]}
+                participants={[{
+                  ...participant,
+                  entryDetails: entriesByActivityId.get(activity.id)?.details ?? null,
+                }]}
                 timeZoneId={meet.meet.timeZoneId}
+                detailFields={meet.meet.detailFields}
                 showParticipants={false}
               />
             ))}

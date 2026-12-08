@@ -56,7 +56,8 @@ public class BeThereController : ControllerBase
         Location = dto.Location,
         StartDate = dto.StartDate,
         EndDate = dto.EndDate,
-        TimeZoneId = dto.TimeZoneId
+        TimeZoneId = dto.TimeZoneId,
+        Sport = dto.SportOrDefault
     };
 
     var createdMeet = _meetService.CreateMeet(meet);
@@ -76,8 +77,26 @@ public class BeThereController : ControllerBase
             Location = dto.Location,
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
-            TimeZoneId = dto.TimeZoneId
+            TimeZoneId = dto.TimeZoneId,
+            Sport = dto.SportOrDefault
         };
+
+        Meet? existingMeet = _meetService.GetMeetById(meetId);
+        if (existingMeet == null)
+        {
+            return NotFound();
+        }
+
+        // Details were checked against the old sport's template, so switching
+        // sports while any are saved would leave fields the new sport lacks.
+        if (existingMeet.Sport != meet.Sport && _meetService.MeetHasDetails(meetId))
+        {
+            ModelState.AddModelError(
+                nameof(UpdateMeetDto.Sport),
+                "Clear the heat, lane, and other details on this meet's events " +
+                "and registrations before changing its sport.");
+            return ValidationProblem(ModelState);
+        }
 
         Meet? updatedMeet = _meetService.UpdateMeet(meetId, meet);
         if (updatedMeet == null)

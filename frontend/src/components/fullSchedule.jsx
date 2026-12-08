@@ -1,6 +1,7 @@
 import ViewerHeader from './viewerHeader'
 import './fullSchedule.css'
 import ScheduleCard from './scheduleCard'
+import { withEntryDetails } from '../utils/sportDetails'
 import { formatTimeZoneName } from '../utils/formatMeetTime'
 
 function FullSchedule({
@@ -65,7 +66,7 @@ function FullSchedule({
               entry.activityId === activity.id &&
               (!onlyFollowed || followedIds.has(entry.participantId))
             )
-            .map((entry) => participantsById.get(entry.participantId))
+            .map((entry) => withEntryDetails(participantsById, entry))
             .filter(Boolean)
 
           return (
@@ -75,6 +76,7 @@ function FullSchedule({
               activity={activity}
               participants={participantsInActivity}
               timeZoneId={timeZoneId}
+              detailFields={meet.meet.detailFields}
               onViewParticipant={onViewParticipant}
             />
           )
