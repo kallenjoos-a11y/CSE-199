@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import './participantPicker.css'
 import Avatar from './avatar'
+import { ChipGroup } from './scheduleFilters'
+import {
+  listTeams,
+  participantMatchesSearch,
+  participantMatchesTeam,
+} from '../utils/scheduleFilters'
 
 function ParticipantPicker({
   participants,
@@ -9,12 +15,12 @@ function ParticipantPicker({
   onClose,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
-  const normalizedSearch = searchTerm.trim().toLowerCase()
-  const filteredParticipants = participants.filter((participant) =>
-    `${participant.name} ${participant.team}`
-      .toLowerCase()
-      .includes(normalizedSearch)
-  )
+  const [team, setTeam] = useState('')
+  const teams = listTeams(participants)
+  const filteredParticipants = participants
+    .filter((participant) => participantMatchesTeam(participant, team))
+    .filter((participant) => participantMatchesSearch(participant, searchTerm))
+    .sort((first, second) => first.name.localeCompare(second.name))
 
   return (
     <section className="participant-picker" aria-labelledby="picker-heading">
@@ -36,6 +42,16 @@ function ParticipantPicker({
         onChange={(event) => setSearchTerm(event.target.value)}
         placeholder="Search by name or team"
       />
+
+      {teams.length > 1 && (
+        <ChipGroup
+          label="Team"
+          allLabel="All teams"
+          options={teams.map((name) => ({ key: name, label: name }))}
+          value={team}
+          onChange={setTeam}
+        />
+      )}
 
       {filteredParticipants.length === 0 ? (
         <p className="participant-picker__empty">No matching participants.</p>

@@ -415,7 +415,9 @@ function App() {
           error={error}
         />
       ) : activeView === 'fullSchedule' ? (
+        // Keys give each schedule its own search and filters.
         <FullSchedule
+          key={`full-${activeMeet.meet.code}`}
           meet={activeMeet}
           now={now}
           onViewDashboard={showDashboard}
@@ -425,6 +427,7 @@ function App() {
         />
       ) : activeView === 'mySchedule' ? (
         <FullSchedule
+          key={`mine-${activeMeet.meet.code}`}
           meet={activeMeet}
           now={now}
           followedParticipantIds={shownParticipantIds}

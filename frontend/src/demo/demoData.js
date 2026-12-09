@@ -1,5 +1,6 @@
 // Demo meets for preview deployments, in the same shape the .NET API returns.
-// FALL mirrors the backend's DevelopmentDataSeeder so previews match local dev.
+// FALL and DNCE mirror the backend's DevelopmentDataSeeder so previews match
+// local dev.
 // LIVE is built around the current time so the live-event alerts have
 // something to show whenever a reviewer opens the preview.
 
@@ -179,6 +180,68 @@ function buildLiveMeet(now) {
   return { meet, events, participants, registrations }
 }
 
+// The dance meet: Studio and Category on each event, performance Order per
+// dancer, and never a Heat or Lane. Same data as the backend seeder.
+function buildDanceMeet() {
+  const meet = {
+    id: 8,
+    meetCode: 'DNCE',
+    name: 'Winter Showcase Dance Competition',
+    location: 'Denver Performing Arts Center',
+    startDate: '2026-12-13',
+    endDate: '2026-12-13',
+    timeZoneId: 'America/Denver',
+    sport: 'dance',
+    detailFields: [
+      { key: 'studio', label: 'Studio', level: 'Event', type: 'Text' },
+      { key: 'category', label: 'Category', level: 'Event', type: 'Text' },
+      { key: 'order', label: 'Order', level: 'Registration', type: 'Number' },
+    ],
+  }
+
+  // [name, start hour, studio, category]; each runs 50 minutes.
+  const schedule = [
+    ['Junior Jazz Solos', 9, 'A', 'Junior'],
+    ['Teen Contemporary Solos', 10, 'B', 'Teen'],
+    ['Junior Tap Duets', 11, 'A', 'Junior'],
+    ['Teen Hip Hop Groups', 13, 'C', 'Teen'],
+  ]
+
+  const events = schedule.map(([name, hour, studio, category], index) => ({
+    id: 81 + index,
+    meetId: meet.id,
+    name,
+    startTime: `2026-12-13T${pad(hour)}:00:00-07:00`,
+    endTime: `2026-12-13T${pad(hour)}:50:00-07:00`,
+    location: 'Denver Performing Arts Center',
+    details: { studio, category },
+  }))
+
+  const participants = [
+    { id: 41, meetId: meet.id, name: 'Ava Patel', team: 'Front Range Movement' },
+    { id: 42, meetId: meet.id, name: 'Lucas Brown', team: 'Front Range Movement' },
+    { id: 43, meetId: meet.id, name: 'Harper Kim', team: 'Mile High Dance Academy' },
+    { id: 44, meetId: meet.id, name: 'Mateo Garcia', team: 'Mile High Dance Academy' },
+  ]
+
+  // [participant id, event index, performance order]
+  const pairs = [
+    [41, 0, 3], [41, 3, 7],
+    [42, 1, 5], [42, 3, 7],
+    [43, 0, 8], [43, 2, 2],
+    [44, 1, 11], [44, 2, 2],
+  ]
+
+  const registrations = pairs.map(([participantId, eventIndex, order], index) => ({
+    id: 301 + index,
+    participantId,
+    eventId: events[eventIndex].id,
+    details: { order },
+  }))
+
+  return { meet, events, participants, registrations }
+}
+
 export function buildDemoMeets(now = new Date()) {
-  return [buildFallMeet(), buildLiveMeet(now)]
+  return [buildFallMeet(), buildLiveMeet(now), buildDanceMeet()]
 }
