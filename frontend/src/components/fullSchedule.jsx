@@ -1,8 +1,17 @@
+import { useState } from 'react'
 import ViewerHeader from './viewerHeader'
+import ScheduleFilters from './scheduleFilters'
 import './fullSchedule.css'
 import ScheduleCard from './scheduleCard'
 import { withEntryDetails } from '../utils/sportDetails'
 import { formatTimeZoneName } from '../utils/formatMeetTime'
+import {
+  EMPTY_FILTERS,
+  filterScheduleRows,
+  listDays,
+  listSessions,
+  listTeams,
+} from '../utils/scheduleFilters'
 
 function FullSchedule({
   meet,
@@ -14,6 +23,7 @@ function FullSchedule({
   onViewMySchedule,
   onViewFullSchedule,
 }) {
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
   const followedIds = new Set(followedParticipantIds)
   const timeZoneId = meet.meet.timeZoneId
   const timeZoneName = formatTimeZoneName(
@@ -37,6 +47,25 @@ function FullSchedule({
     )
   })
 
+  // One row per card: the event and the people shown on it.
+  const rows = activities.map((activity) => ({
+    activity,
+    participants: meet.entries
+      .filter((entry) =>
+        entry.activityId === activity.id &&
+        (!onlyFollowed || followedIds.has(entry.participantId))
+      )
+      .map((entry) => withEntryDetails(participantsById, entry))
+      .filter(Boolean),
+  }))
+  const shownRows = filterScheduleRows(rows, filters, timeZoneId)
+  // The team menu lists the teams of the people this schedule can show.
+  const teams = listTeams(
+    onlyFollowed
+      ? meet.participants.filter((participant) => followedIds.has(participant.id))
+      : meet.participants
+  )
+
   return (
     <section className="viewer-screen full-schedule">
       <ViewerHeader
@@ -59,28 +88,34 @@ function FullSchedule({
         <p>Your followed participants have no scheduled events.</p>
       )}
 
-      <div className="schedule-list">
-        {activities.map((activity) => {
-          const participantsInActivity = meet.entries
-            .filter((entry) =>
-              entry.activityId === activity.id &&
-              (!onlyFollowed || followedIds.has(entry.participantId))
-            )
-            .map((entry) => withEntryDetails(participantsById, entry))
-            .filter(Boolean)
+      {rows.length > 0 && (
+        <ScheduleFilters
+          filters={filters}
+          onChange={setFilters}
+          days={listDays(activities, timeZoneId)}
+          sessions={listSessions(activities, timeZoneId)}
+          teams={teams}
+          shownCount={shownRows.length}
+          totalCount={rows.length}
+        />
+      )}
 
-          return (
-            <ScheduleCard
-              key={activity.id}
-              now={now}
-              activity={activity}
-              participants={participantsInActivity}
-              timeZoneId={timeZoneId}
-              detailFields={meet.meet.detailFields}
-              onViewParticipant={onViewParticipant}
-            />
-          )
-        })}
+      {rows.length > 0 && shownRows.length === 0 && (
+        <p className="schedule-filters__empty">No events match these filters.</p>
+      )}
+
+      <div className="schedule-list">
+        {shownRows.map(({ activity, participants }) => (
+          <ScheduleCard
+            key={activity.id}
+            now={now}
+            activity={activity}
+            participants={participants}
+            timeZoneId={timeZoneId}
+            detailFields={meet.meet.detailFields}
+            onViewParticipant={onViewParticipant}
+          />
+        ))}
       </div>
 
       </div>
