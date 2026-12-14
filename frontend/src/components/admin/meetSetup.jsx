@@ -4,6 +4,7 @@ import MeetForm from './meetForm'
 import ScheduleTab from './scheduleTab'
 import PeopleTab from './peopleTab'
 import EntriesTab from './entriesTab'
+import MeetDayTab from './meetDayTab'
 import { setMeetPublished, updateMeet } from '../../api/adminApi'
 import {
   getEventsByMeet,
@@ -18,6 +19,7 @@ const TABS = [
   ['schedule', 'Schedule'],
   ['people', 'People'],
   ['entries', 'Entries'],
+  ['live', 'Meet day'],
   ['details', 'Details'],
 ]
 
@@ -32,18 +34,20 @@ async function loadMeet(meetCode) {
   return { meet, events, participants, registrations }
 }
 
-// One meet, set up across four tabs. Every change saves straight away and
+// One meet, set up across four tabs, plus the meet-day controls. Every change saves straight away and
 // then reloads the meet, so what you see is what spectators will get.
 function MeetSetup({ meetCode, tab, navigate }) {
   const [data, setData] = useState(undefined)
   const [error, setError] = useState('')
   const [publishError, setPublishError] = useState('')
 
-  const reload = useCallback(async () => {
+  // A quiet reload (the meet-day tab's background refresh) keeps the page
+  // as it is when the network blips, instead of showing an error.
+  const reload = useCallback(async ({ quiet = false } = {}) => {
     try {
       setData(await loadMeet(meetCode))
     } catch (loadError) {
-      setError(loadError.message)
+      if (!quiet) setError(loadError.message)
     }
   }, [meetCode])
 
@@ -138,6 +142,7 @@ function MeetSetup({ meetCode, tab, navigate }) {
       {tab === 'schedule' && <ScheduleTab data={data} reload={reload} />}
       {tab === 'people' && <PeopleTab data={data} reload={reload} />}
       {tab === 'entries' && <EntriesTab data={data} reload={reload} />}
+      {tab === 'live' && <MeetDayTab data={data} reload={reload} />}
       {tab === 'details' && (
         <div className="admin-card admin-card--plain">
           <MeetForm

@@ -144,3 +144,22 @@
 .full-schedule-card--live {
   border-left-color: #d93d3d;
 }
+
+.full-schedule-card--late {
+  border-left-color: #d9a400;
+}
+
+.full-schedule-card--done,
+.full-schedule-card--cancelled {
+  opacity: 0.7;
+}
+
+.full-schedule-card--cancelled h3 {
+  text-decoration: line-through;
+}
+
+.full-schedule-card__late {
+  margin: var(--space-1) 0 0;
+  color: #7a5300;
+  font-weight: 700;
+}

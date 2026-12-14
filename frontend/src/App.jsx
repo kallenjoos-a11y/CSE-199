@@ -28,6 +28,23 @@ import {
 
 const ACTIVE_MEET_STORAGE_KEY = 'event-software.active-meet'
 
+// How often an open meet re-reads its events for meet-day changes.
+export const MEET_REFRESH_INTERVAL_MS = 30_000
+
+function toActivity(event) {
+  return {
+    id: event.id,
+    name: event.name,
+    startTime: event.startTime,
+    endTime: event.endTime,
+    location: event.location,
+    details: event.details ?? null,
+    status: event.status ?? 'scheduled',
+    delayMinutes: event.delayMinutes ?? 0,
+    statusUpdatedAt: event.statusUpdatedAt ?? null,
+  }
+}
+
 function combineMeetData(
   apiMeet,
   apiEvents,
@@ -36,14 +53,7 @@ function combineMeetData(
 ) {
   return {
     ...meetData,
-    activities: apiEvents.map((event) => ({
-      id: event.id,
-      name: event.name,
-      startTime: event.startTime,
-      endTime: event.endTime,
-      location: event.location,
-      details: event.details ?? null,
-    })),
+    activities: apiEvents.map(toActivity),
     participants: apiParticipants.map((participant) => ({
       id: participant.id,
       name: participant.name,
@@ -216,6 +226,39 @@ function App() {
     enableAlerts,
     disableAlerts,
   } = useEventAlerts(activeMeet, shownParticipantIds, followedParticipantIds)
+
+  // Meet day: organizers mark events live, done or running late, so the open
+  // schedule re-reads the events every 30 seconds and when the phone comes
+  // back to the tab.
+  const activeMeetId = activeMeet?.meet.id ?? null
+  useEffect(() => {
+    if (activeMeetId === null) return undefined
+
+    let stopped = false
+
+    function refreshEvents() {
+      if (document.visibilityState === 'hidden') return
+
+      getEventsByMeet(activeMeetId)
+        .then((events) => {
+          if (stopped) return
+          setActiveMeet((current) => current?.meet.id === activeMeetId
+            ? { ...current, activities: events.map(toActivity) }
+            : current)
+        })
+        // A missed refresh is fine; the next one tries again.
+        .catch(() => {})
+    }
+
+    const intervalId = setInterval(refreshEvents, MEET_REFRESH_INTERVAL_MS)
+    document.addEventListener('visibilitychange', refreshEvents)
+
+    return () => {
+      stopped = true
+      clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', refreshEvents)
+    }
+  }, [activeMeetId])
 
   // The service worker shows notifications and receives web push messages.
   useEffect(() => {
@@ -398,7 +441,13 @@ function App() {
           />
         )}
       </Header>
-      {activeMeet !== null && <LiveAlertsBanner alerts={alerts} now={now} />}
+      {activeMeet !== null && (
+        <LiveAlertsBanner
+          alerts={alerts}
+          now={now}
+          timeZoneId={activeMeet.meet.timeZoneId}
+        />
+      )}
       {activeMeet !== null && sharedParticipantIds !== null && (
         <SharedScheduleBanner
           participants={activeMeet.participants.filter((participant) =>

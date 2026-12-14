@@ -123,3 +123,83 @@ describe('building a meet', () => {
     expect(await screen.findByText('No events yet. Add the first one above.')).toBeInTheDocument()
   })
 })
+
+describe('running the meet', () => {
+  async function openMeetDay() {
+    window.history.replaceState({}, '', '/admin/meet/FALL/live')
+    render(<AdminApp />)
+    return screen.findByRole('list', { name: 'Live and upcoming events' })
+  }
+
+  function rowFor(list, name) {
+    return within(list).getByText(name, { selector: 'strong' }).closest('li')
+  }
+
+  it('opens the Meet day tab', async () => {
+    await openMeetDay()
+    expect(screen.getByRole('link', { name: 'Meet day' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('marks an event live, then done, then undoes it', async () => {
+    const user = userEvent.setup()
+    const list = await openMeetDay()
+    const first = within(list).getAllByRole('listitem')[0]
+    const name = within(first).getByText(/./, { selector: 'strong' }).textContent
+
+    await user.click(within(first).getByRole('button', { name: 'Live' }))
+    await within(rowFor(list, name)).findByText('Live now')
+
+    await user.click(within(rowFor(list, name)).getByRole('button', { name: 'Done' }))
+    await user.click(await screen.findByRole('button', { name: /Show done and cancelled/ }))
+    const finished = screen.getByRole('list', { name: 'Done and cancelled events' })
+    expect(within(rowFor(finished, name)).getByText('Done')).toBeInTheDocument()
+
+    await user.click(within(rowFor(finished, name)).getByRole('button', { name: 'Undo' }))
+    await within(rowFor(await screen.findByRole('list', { name: 'Live and upcoming events' }), name))
+      .findByRole('button', { name: 'Live' })
+  })
+
+  it('adds a delay that pushes back the later events too', async () => {
+    const user = userEvent.setup()
+    const list = await openMeetDay()
+    const rows = within(list).getAllByRole('listitem')
+    const [first, second] = rows.map((row) =>
+      within(row).getByText(/./, { selector: 'strong' }).textContent)
+
+    await user.click(within(rows[0]).getByRole('button', { name: 'Running 15 more minutes late' }))
+
+    await within(rowFor(list, first)).findByText(/^now /)
+    expect(within(rowFor(list, second)).getByText(/^now /)).toBeInTheDocument()
+
+    await user.click(within(rowFor(list, first)).getByRole('button', { name: 'On time' }))
+    await within(rowFor(list, first)).findByRole('button', { name: 'Live' })
+    expect(within(rowFor(list, second)).queryByText(/^now /)).not.toBeInTheDocument()
+  })
+
+  it('only delays one event when asked', async () => {
+    const user = userEvent.setup()
+    const list = await openMeetDay()
+    const rows = within(list).getAllByRole('listitem')
+    const second = within(rows[1]).getByText(/./, { selector: 'strong' }).textContent
+
+    await user.click(screen.getByLabelText('Delays also push back every later event'))
+    await user.click(within(rows[0]).getByRole('button', { name: 'Running 5 more minutes late' }))
+
+    await within(list).findByText(/^now /)
+    expect(within(rowFor(list, second)).queryByText(/^now /)).not.toBeInTheDocument()
+  })
+
+  it('asks before cancelling an event', async () => {
+    const user = userEvent.setup()
+    const list = await openMeetDay()
+    const first = within(list).getAllByRole('listitem')[0]
+    const name = within(first).getByText(/./, { selector: 'strong' }).textContent
+
+    await user.click(within(first).getByRole('button', { name: 'Cancel' }))
+    await user.click(within(first).getByRole('button', { name: 'Yes' }))
+
+    await user.click(await screen.findByRole('button', { name: /Show done and cancelled/ }))
+    const finished = screen.getByRole('list', { name: 'Done and cancelled events' })
+    expect(within(rowFor(finished, name)).getByText('Cancelled')).toBeInTheDocument()
+  })
+})

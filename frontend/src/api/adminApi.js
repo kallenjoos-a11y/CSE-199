@@ -160,3 +160,8 @@ export const updateEntryDetails = (meetId, entryId, details) =>
 
 export const deleteEntry = (meetId, entryId) =>
   send('DELETE', `/bt/meet/${meetId}/registrations/${entryId}`, undefined, 'The entry could not be removed.')
+
+// Meet day: { status: 'scheduled' | 'live' | 'done' | 'cancelled', delayMinutes,
+// shiftLaterEvents }. Returns every event that changed.
+export const setEventStatus = (meetId, eventId, change) =>
+  send('PUT', `/bt/meet/${meetId}/events/${eventId}/status`, change, 'The event could not be updated.')

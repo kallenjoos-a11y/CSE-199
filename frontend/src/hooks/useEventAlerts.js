@@ -34,6 +34,7 @@ export default function useEventAlerts(
   pushParticipantIds = followedParticipantIds
 ) {
   const meetCode = meet?.meet.code ?? null
+  const timeZoneId = meet?.meet.timeZoneId ?? null
   const [now, setNow] = useState(() => Date.now())
   const [permission, setPermission] = useState(getNotificationPermission)
   const [enabledByMeet, setEnabledByMeet] = useState({})
@@ -75,7 +76,7 @@ export default function useEventAlerts(
 
       sentKeys.add(key)
       showBrowserNotification({
-        ...describeAlert(alert, now),
+        ...describeAlert(alert, now, timeZoneId),
         tag: `${meetCode}:${key}`,
         url: `/meet/${encodeURIComponent(meetCode)}`,
       })
@@ -83,7 +84,7 @@ export default function useEventAlerts(
 
     // Only remember keys that can still fire, so storage stays small.
     writeSentAlertKeys(meetCode, currentKeys.filter((key) => sentKeys.has(key)))
-  }, [alerts, alertsEnabled, permission, meetCode, now, pushActive])
+  }, [alerts, alertsEnabled, permission, meetCode, now, pushActive, timeZoneId])
 
   const setEnabled = useCallback((enabled) => {
     if (meetCode === null) return

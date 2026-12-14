@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   describeAlert,
+  getDisplayStatus,
+  getDueStatuses,
   getEventStatus,
   getFollowedEventAlerts,
   getMinutesUntilStart,
@@ -100,5 +102,57 @@ describe('describeAlert', () => {
       title: 'Live now: 100m Dash',
       body: 'Maya Lopez is competing at Main Track.',
     })
+  })
+})
+
+describe('meet-day status', () => {
+  it('lets the organizer mark an event live early, and done early', () => {
+    expect(getEventStatus({ ...dash, status: 'live', statusUpdatedAt: at('08:30:00') }, at('08:30:00'))).toBe('live')
+    expect(getEventStatus({ ...dash, status: 'done' }, at('09:10:00'))).toBeNull()
+    expect(getEventStatus({ ...dash, status: 'cancelled' }, at('08:55:00'))).toBeNull()
+  })
+
+  it('stops counting an organizer live event after three hours', () => {
+    const live = { ...dash, status: 'live', statusUpdatedAt: at('09:00:00') }
+    expect(getEventStatus(live, at('11:59:00'))).toBe('live')
+    expect(getEventStatus(live, at('12:00:00'))).toBeNull()
+  })
+
+  it('moves starting soon and live by the delay', () => {
+    const late = { ...dash, status: 'scheduled', delayMinutes: 15 }
+    expect(getEventStatus(late, at('08:55:00'))).toBeNull()
+    expect(getEventStatus(late, at('09:05:00'))).toBe('soon')
+    expect(getMinutesUntilStart(late, at('09:05:00'))).toBe(10)
+    expect(getEventStatus(late, at('09:15:00'))).toBe('live')
+    expect(getEventStatus(late, at('09:59:00'))).toBe('live')
+    expect(getEventStatus(late, at('10:00:00'))).toBeNull()
+  })
+
+  it('adds a running-late alert, keyed by the amount, until it starts', () => {
+    const late = { ...dash, status: 'scheduled', delayMinutes: 15 }
+    expect(getDueStatuses(late, at('08:00:00'))).toEqual(['delay:15'])
+    expect(getDueStatuses(late, at('09:05:00'))).toEqual(['delay:15', 'soon'])
+    expect(getDueStatuses(late, at('09:15:00'))).toEqual(['live'])
+  })
+
+  it('words a running-late alert with the new time in the meet time zone', () => {
+    const late = { ...dash, delayMinutes: 15 }
+    const alert = {
+      activity: late,
+      status: 'delay:15',
+      participants: [{ name: 'Maya Lopez' }],
+    }
+
+    expect(describeAlert(alert, at('08:00:00'), 'America/Denver')).toEqual({
+      title: 'Running 15 min late: 100m Dash',
+      body: 'Now expected at 9:15 AM for Maya Lopez at Main Track.',
+    })
+  })
+
+  it('shows done, cancelled and late on schedule cards', () => {
+    expect(getDisplayStatus({ ...dash, status: 'done' }, at('08:00:00'))).toBe('done')
+    expect(getDisplayStatus({ ...dash, status: 'cancelled' }, null)).toBe('cancelled')
+    expect(getDisplayStatus({ ...dash, delayMinutes: 30 }, at('08:00:00'))).toBe('late')
+    expect(getDisplayStatus(dash, at('08:00:00'))).toBeNull()
   })
 })

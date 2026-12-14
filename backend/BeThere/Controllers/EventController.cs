@@ -1,6 +1,7 @@
 using BeThere.Auth;
 using Microsoft.AspNetCore.Authorization;
 using BeThere.Dtos;
+using BeThere.Services.Push;
 using BeThere.Sports;
 using MeetM.Models;
 using MeetS.Services;
@@ -13,10 +14,20 @@ namespace BeThere.Controllers;
 public class EventController : ControllerBase
 {
     private readonly EventService _eventService;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<EventController> _logger;
 
-    public EventController(EventService eventService)
+    public EventController(
+        EventService eventService,
+        IServiceScopeFactory scopeFactory,
+        TimeProvider timeProvider,
+        ILogger<EventController> logger)
     {
         _eventService = eventService;
+        _scopeFactory = scopeFactory;
+        _timeProvider = timeProvider;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -105,6 +116,54 @@ public class EventController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Meet-day controls: marks an event live, done or cancelled, or sets how
+    /// late it is running. Followers get any alert this makes due (such as
+    /// "Live now") straight away instead of at the next scheduler pass.
+    /// Returns every event that changed.
+    /// </summary>
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
+    [HttpPut("{eventId:int}/status")]
+    public async Task<ActionResult<List<Event>>> UpdateStatus(
+        int meetId,
+        int eventId,
+        [FromBody] UpdateEventStatusDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (!EventStatuses.All.Contains(dto.Status))
+        {
+            ModelState.AddModelError(
+                nameof(UpdateEventStatusDto.Status),
+                $"Status must be one of: {string.Join(", ", EventStatuses.All)}.");
+            return ValidationProblem(ModelState);
+        }
+
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        List<Event>? changed = _eventService.UpdateStatus(meetId, eventId, dto, now);
+
+        if (changed == null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            // A separate scope keeps the alert pass's loaded meets and
+            // subscriptions out of the events returned below.
+            using IServiceScope scope = _scopeFactory.CreateScope();
+            await scope.ServiceProvider
+                .GetRequiredService<PushAlertService>()
+                .SendDueAlertsAsync(now, cancellationToken, meetId);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The change is saved; the scheduler retries the alerts shortly.
+            _logger.LogError(exception, "Immediate push alerts failed for meet {MeetId}.", meetId);
+        }
+
+        return Ok(changed);
     }
 
     /// <summary>

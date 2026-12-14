@@ -1,6 +1,6 @@
 import Avatar from './avatar'
 import { formatEventDate, formatEventTimeParts } from '../utils/formatMeetTime'
-import { getEventStatus } from '../utils/eventAlerts'
+import { formatExpectedStart, getDisplayStatus } from '../utils/eventAlerts'
 import { EventStatusBadge } from './liveAlertsBanner'
 import { formatDetailsText } from '../utils/sportDetails'
 
@@ -35,7 +35,9 @@ function ScheduleCard({
   detailFields = [],
 }) {
   const { clock, period } = formatEventTimeParts(activity.startTime, timeZoneId)
-  const status = now === null ? null : getEventStatus(activity, now)
+  const status = getDisplayStatus(activity, now)
+  const isLate = (activity.delayMinutes ?? 0) > 0 &&
+    (status === 'late' || status === 'soon')
   // On an individual schedule the card is about one person, so their lane
   // joins the heat on one line ("Heat 3 · Lane 5"). With several people, the
   // event line shows the heat and each person shows their own lane.
@@ -59,8 +61,15 @@ function ScheduleCard({
         {detailsText && (
           <p className="full-schedule-card__details">{detailsText}</p>
         )}
+        {isLate && (
+          <p className="full-schedule-card__late">
+            Running {activity.delayMinutes} min late · now{' '}
+            {formatExpectedStart(activity, timeZoneId)}
+          </p>
+        )}
         <div className="full-schedule-card__meta">
-          <EventStatusBadge activity={activity} status={status} now={now} />
+          {/* The running-late line above already says it. */}
+          <EventStatusBadge activity={activity} status={status === 'late' ? null : status} now={now} />
           <span>{formatEventDate(activity.startTime, timeZoneId)}</span>
           {showParticipants && (
             <span>{participants.length} participant{participants.length === 1 ? '' : 's'}</span>

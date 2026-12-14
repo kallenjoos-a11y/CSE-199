@@ -54,6 +54,7 @@ function buildFallMeet() {
   const meet = {
     id: 6,
     meetCode: 'FALL',
+    isPublished: true,
     name: 'Front Range Fall Classic',
     location: 'Aurora Sports Complex',
     startDate: '2026-12-12',
@@ -119,6 +120,7 @@ function buildLiveMeet(now) {
   const meet = {
     id: 7,
     meetCode: 'LIVE',
+    isPublished: true,
     name: 'BeThere Live Demo',
     location: 'Demo Stadium',
     startDate: localDateString(now),
@@ -128,23 +130,28 @@ function buildLiveMeet(now) {
     detailFields: TRACK_DETAIL_FIELDS,
   }
 
-  // Minutes from now that each event starts, how long it lasts, where, and
-  // its heat (field events have none).
+  // Minutes from now that each event starts, how long it lasts, where, its
+  // heat (field events have none), and its meet-day state: the 60m Dash was
+  // marked live and the Pole Vault is running 10 minutes late.
   const schedule = [
-    ['60m Dash', -20, 30, 'Main Track', 1],
-    ['Pole Vault', 5, 40, 'Field A', null],
-    ['400m Relay', 25, 20, 'Main Track', 2],
-    ['Triple Jump', 60, 45, 'Field B', null],
-    ['Mile Run', 120, 20, 'Main Track', 1],
+    ['60m Dash', -20, 30, 'Main Track', 1, 'live', 0],
+    ['Pole Vault', 5, 40, 'Field A', null, 'scheduled', 10],
+    ['400m Relay', 25, 20, 'Main Track', 2, 'scheduled', 0],
+    ['Triple Jump', 60, 45, 'Field B', null, 'scheduled', 0],
+    ['Mile Run', 120, 20, 'Main Track', 1, 'scheduled', 0],
   ]
 
   // Round to the minute so times look like a real schedule.
   const base = new Date(now)
   base.setSeconds(0, 0)
 
-  const events = schedule.map(([name, startOffset, length, location, heat], index) => {
+  const events = schedule.map((
+    [name, startOffset, length, location, heat, status, delayMinutes],
+    index
+  ) => {
     const start = new Date(base.getTime() + startOffset * 60 * 1000)
     const end = new Date(start.getTime() + length * 60 * 1000)
+    const changed = status !== 'scheduled' || delayMinutes > 0
 
     return {
       id: 71 + index,
@@ -154,6 +161,9 @@ function buildLiveMeet(now) {
       endTime: end.toISOString(),
       location,
       details: heat ? { heat } : null,
+      status,
+      delayMinutes,
+      statusUpdatedAt: changed ? base.toISOString() : null,
     }
   })
 
@@ -186,6 +196,7 @@ function buildDanceMeet() {
   const meet = {
     id: 8,
     meetCode: 'DNCE',
+    isPublished: true,
     name: 'Winter Showcase Dance Competition',
     location: 'Denver Performing Arts Center',
     startDate: '2026-12-13',

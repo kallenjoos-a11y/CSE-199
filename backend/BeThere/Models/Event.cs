@@ -26,6 +26,22 @@ public class Event
     /// </summary>
     public Dictionary<string, JsonElement>? Details { get; set; }
 
+    /// <summary>
+    /// What the organizer says is happening on meet day: "scheduled" (follow
+    /// the clock), "live", "done" or "cancelled". See EventStatuses.
+    /// </summary>
+    [StringLength(10)]
+    public string Status { get; set; } = EventStatuses.Scheduled;
+
+    /// <summary>
+    /// How many minutes late the event is running. The expected start is
+    /// StartTime plus this; StartTime itself stays the printed schedule time.
+    /// </summary>
+    public int DelayMinutes { get; set; }
+
+    /// <summary>When the organizer last changed Status or DelayMinutes.</summary>
+    public DateTimeOffset? StatusUpdatedAt { get; set; }
+
     public Meet Meet { get; set; } = null!;
 
     public List<Registration> Registrations { get; set; } = new();

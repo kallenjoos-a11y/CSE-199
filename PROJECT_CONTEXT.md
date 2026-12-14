@@ -1,13 +1,13 @@
 # Event Software — Project Context
 
-**Last Updated:** December 14, 2026 (through `T-041`)
+**Last Updated:** December 14, 2026 (through `T-042`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
 
-**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in five phases; see "Approved admin page plan" below. Phases 1 (organizer accounts, `T-040`) and 2 (create a meet and build its schedule, `T-041`) are implemented.
+**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in five phases; see "Approved admin page plan" below. Phases 1 (organizer accounts, `T-040`), 2 (create a meet and build its schedule, `T-041`) and 3 (run the meet: live, delayed, done, `T-042`) are implemented, which completes the MVP.
 
-**Next action:** Try building a real meet at `/admin` (on a preview or the laptop), then start Phase 3 (run the meet: live, delayed, done). Every admin phase must also work in the Vercel PR previews against demo data.
+**Next action:** Run a real meet end to end on the laptop (build it at `/admin`, publish, follow someone on a phone, then use the Meet day tab), then start Phase 4 (CSV paste). Every admin phase must also work in the Vercel PR previews against demo data.
 
 **Deferred:** Results, helper accounts, invite and password-reset email, change history, organizer branding, and PostgreSQL. CSV paste (Phase 4) and the AI agent that builds a meet from paper (Phase 5) come after the MVP, in that order.
 
@@ -485,11 +485,10 @@ The remaining JavaScript mock data is retained for reference; the active viewer 
 
 These ideas were discussed in the conversation but are intentionally outside the completed viewer slice:
 
-- Meet-day controls: event status, delays, and alerts from them (admin Phase 3). Organizer accounts, protected write routes, meet setup and the registration details `PUT` are implemented (`T-040`, `T-041`).
 - Recognizing the same person across separate meets. This was identified as a future idea and deliberately deprioritized.
 - Sharing links, group sharing, organizer branding, and themes.
 - Image/PDF schedule import with AI extraction (admin Phase 5) and CSV paste (admin Phase 4). Webpage import is not planned.
-- Live updates, results, delays, notifications, and athlete mode.
+- Results and athlete mode. (Meet-day status, delays and their alerts are implemented in `T-042`.)
 - Hosted production persistence. SQLite remains local development storage; PostgreSQL is the likely future hosted provider.
 - Hosting the frontend for launch. PR previews already run on Vercel with demo data (T-036, `docs/preview-deployments.md`); whatever launch host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload.
 - Manual browser visual review of the complete responsive and keyboard-accessible viewer flow.
@@ -551,7 +550,7 @@ See [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F)
 
 - [x] **Phase 1. Organizer accounts and locked writes** (`T-040`).
 - [x] **Phase 2. Create a meet and build its schedule** (`T-041`).
-- [ ] **Phase 3. Run the meet: live, delayed, done.** End of the MVP.
+- [x] **Phase 3. Run the meet: live, delayed, done** (`T-042`). End of the MVP.
 - [ ] **Phase 4. CSV paste** and copy a meet as a template.
 - [ ] **Phase 5. AI agent that builds a meet from a photo or PDF of a paper schedule.**
 

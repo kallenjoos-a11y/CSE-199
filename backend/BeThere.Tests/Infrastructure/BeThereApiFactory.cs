@@ -38,6 +38,9 @@ public class BeThereApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public string? VapidPublicKey { get; init; }
 
+    /// <summary>The clock the API sees. Tests can move it with SetNow.</summary>
+    public TestClock Clock { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Anything other than "Development" skips DevelopmentDataSeeder.
@@ -65,6 +68,9 @@ public class BeThereApiFactory : WebApplicationFactory<Program>
             ServiceDescriptor? scheduler = services.SingleOrDefault(descriptor =>
                 descriptor.ImplementationType == typeof(PushAlertScheduler));
             if (scheduler != null) services.Remove(scheduler);
+
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
 
             services.RemoveAll<IPushSender>();
             services.AddSingleton<IPushSender>(PushSender);

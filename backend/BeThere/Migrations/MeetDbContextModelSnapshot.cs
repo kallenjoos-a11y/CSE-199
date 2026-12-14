@@ -23,6 +23,9 @@ namespace BeThere.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("DelayMinutes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Details")
                         .HasColumnType("TEXT");
 
@@ -43,6 +46,16 @@ namespace BeThere.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset>("StartTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("scheduled");
+
+                    b.Property<DateTimeOffset?>("StatusUpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
