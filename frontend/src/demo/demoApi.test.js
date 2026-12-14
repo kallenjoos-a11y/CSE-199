@@ -89,7 +89,7 @@ describe('demo organizer sign-in', () => {
     expect(signIn.status).toBe(200)
 
     const meets = await (await demoFetch('/bt/meet')).json()
-    expect(meets.map((meet) => meet.meetCode)).toEqual(['FALL', 'LIVE'])
+    expect(meets.map((meet) => meet.meetCode)).toEqual(['FALL', 'LIVE', 'DNCE'])
   })
 
   it('refuses a wrong password and forgets the organizer after sign-out', async () => {
