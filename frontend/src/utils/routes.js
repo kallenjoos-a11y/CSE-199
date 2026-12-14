@@ -67,7 +67,7 @@ export function isAdminPath(pathname) {
 //   /admin                        My meets
 //   /admin/new                    Create a meet
 //   /admin/meet/FALL/schedule     Set up a meet, one tab per address
-const ADMIN_TABS = ['schedule', 'people', 'entries', 'details']
+const ADMIN_TABS = ['schedule', 'people', 'entries', 'live', 'details']
 
 export function parseAdminRoute(pathname) {
   const path = pathname.replace(/\/$/, '')

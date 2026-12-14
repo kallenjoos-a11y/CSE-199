@@ -435,3 +435,63 @@
   .admin-inline-form { flex: 1 1 auto; }
   .admin-tab { padding: var(--space-3); }
 }
+
+/* Meet day */
+.meet-day__shift {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  color: var(--color-navy);
+  font-weight: 600;
+}
+
+.meet-day__shift input { width: 20px; height: 20px; }
+
+.meet-day-row--live { background: #fff4f4; }
+.meet-day-row--done,
+.meet-day-row--cancelled { opacity: 0.75; }
+.meet-day-row--cancelled strong { text-decoration: line-through; }
+
+.meet-day-row__expected {
+  color: #7a5300;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.meet-day-row__actions {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meet-day-button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.meet-day-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.meet-day-button--live {
+  border-color: #d93d3d;
+  background: #d93d3d;
+  color: #fff;
+}
+
+.meet-day-button--done {
+  border-color: var(--color-navy);
+  background: var(--color-navy);
+  color: #fff;
+}
+
+.meet-day__finished-toggle { margin: var(--space-4) 0 var(--space-2); }

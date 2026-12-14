@@ -101,3 +101,19 @@
   color: var(--color-muted);
   font-size: 0.85rem;
 }
+
+.event-status--late {
+  background: #fff1c7;
+  color: #7a5300;
+}
+
+.event-status--done {
+  background: var(--color-border);
+  color: var(--color-muted);
+}
+
+.event-status--cancelled {
+  background: transparent;
+  border: 1px solid currentColor;
+  color: var(--color-muted);
+}

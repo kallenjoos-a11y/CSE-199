@@ -73,6 +73,42 @@ function eventFields(body) {
   }
 }
 
+const EVENT_STATUSES = ['scheduled', 'live', 'done', 'cancelled']
+const MAX_DELAY_MINUTES = 600
+
+// Meet day, like PUT /bt/meet/{id}/events/{id}/status: sets the status and
+// delay, and with shiftLaterEvents adds the change in delay to every later
+// event that is still scheduled. Returns the events that changed.
+function setEventStatus(demo, eventId, body) {
+  const event = demo.events.find((item) => item.id === eventId)
+  if (!event) return notFound()
+  const delayMinutes = Number(body.delayMinutes ?? 0)
+  if (!EVENT_STATUSES.includes(body.status)) {
+    return problem(`Status must be one of: ${EVENT_STATUSES.join(', ')}.`)
+  }
+  if (!Number.isInteger(delayMinutes) || delayMinutes < 0 || delayMinutes > MAX_DELAY_MINUTES) {
+    return problem(`The delay must be between 0 and ${MAX_DELAY_MINUTES} minutes.`)
+  }
+
+  const now = new Date().toISOString()
+  const delayChange = delayMinutes - (event.delayMinutes ?? 0)
+  const changed = [event]
+  Object.assign(event, { status: body.status, delayMinutes, statusUpdatedAt: now })
+
+  if (body.shiftLaterEvents && delayChange !== 0) {
+    for (const other of demo.events) {
+      if (other === event || (other.status ?? 'scheduled') !== 'scheduled') continue
+      if (new Date(other.startTime) <= new Date(event.startTime)) continue
+      const shifted = Math.min(MAX_DELAY_MINUTES, Math.max(0, (other.delayMinutes ?? 0) + delayChange))
+      if (shifted === (other.delayMinutes ?? 0)) continue
+      Object.assign(other, { delayMinutes: shifted, statusUpdatedAt: now })
+      changed.push(other)
+    }
+  }
+
+  return json(changed)
+}
+
 // Returns a Response for an organizer change, or null when the request is
 // not one (so the read handlers can answer it).
 export function handleDemoWrite(meets, method, path, body) {
@@ -109,6 +145,11 @@ export function handleDemoWrite(meets, method, path, body) {
     return json(demo.meet)
   }
 
+  const statusMatch = rest.match(/^\/events\/(\d+)\/status$/)
+  if (statusMatch && method === 'PUT') {
+    return setEventStatus(demo, Number(statusMatch[1]), body)
+  }
+
   const itemMatch = rest.match(/^\/(events|participants|registrations)(?:\/(\d+))?$/)
   if (!itemMatch) return notFound()
   const [, kind, idText] = itemMatch
@@ -128,7 +169,14 @@ export function handleDemoWrite(meets, method, path, body) {
     const { fields, error } = eventFields(body)
     if (error) return problem(error)
     if (method === 'POST') {
-      const event = { id: nextId(allItems(meets, 'events')), meetId, ...fields }
+      const event = {
+        id: nextId(allItems(meets, 'events')),
+        meetId,
+        status: 'scheduled',
+        delayMinutes: 0,
+        statusUpdatedAt: null,
+        ...fields,
+      }
       list.push(event)
       return json(event, 201)
     }

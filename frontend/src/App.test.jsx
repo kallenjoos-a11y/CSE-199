@@ -1,8 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { fakeMeet, installFakeApi } from './test/fakeApi'
+import { fakeEvents, fakeMeet, installFakeApi } from './test/fakeApi'
 
 const ACTIVE_MEET_KEY = 'event-software.active-meet'
 const FOLLOWED_KEY = `event-software.followed-participants.${fakeMeet.meetCode}`
@@ -573,5 +573,38 @@ describe('organizers viewing a meet', () => {
       expect(localStorage.getItem('bethere.organizer-signed-in')).toBeNull()
     )
     expect(within(menu).queryByRole('link', { name: 'Back to organizer view' })).toBeNull()
+  })
+})
+
+describe('meet day', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('picks up organizer changes when the viewer comes back to the tab', async () => {
+    // The morning of the meet, before anything has started.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-12T08:00:00-07:00'))
+    let events = fakeEvents
+    installFakeApi({ getEvents: () => events })
+    const user = renderApp()
+    await joinMeet(user)
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Meet views' }))
+        .getByRole('button', { name: 'Full Schedule' })
+    )
+    expect(screen.queryByText('Cancelled')).not.toBeInTheDocument()
+
+    events = fakeEvents.map((event) => event.id === 2
+      ? { ...event, status: 'cancelled' }
+      : event.id === 3
+        ? { ...event, delayMinutes: 15 }
+        : event)
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    expect(await screen.findByText('Cancelled')).toBeInTheDocument()
+    expect(screen.getByText(/Running 15 min late · now 12:15/)).toBeInTheDocument()
   })
 })

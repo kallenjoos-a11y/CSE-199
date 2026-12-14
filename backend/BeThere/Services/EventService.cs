@@ -98,4 +98,58 @@ public class EventService
 
         return true;
     }
+
+    /// <summary>
+    /// Sets an event's meet-day status and delay. With shiftLaterEvents, the
+    /// change in delay is added to every later event that has not started or
+    /// finished, never going below zero. Returns the events that changed, or
+    /// null when the event is not in this meet.
+    /// </summary>
+    public List<Event>? UpdateStatus(
+        int meetId,
+        int eventId,
+        UpdateEventStatusDto dto,
+        DateTimeOffset now)
+    {
+        Event? eventItem = GetEvent(meetId, eventId);
+        if (eventItem == null)
+        {
+            return null;
+        }
+
+        int delayChange = dto.DelayMinutes - eventItem.DelayMinutes;
+        List<Event> changed = [eventItem];
+
+        eventItem.Status = dto.Status;
+        eventItem.DelayMinutes = dto.DelayMinutes;
+        eventItem.StatusUpdatedAt = now;
+
+        if (dto.ShiftLaterEvents && delayChange != 0)
+        {
+            // SQLite cannot compare DateTimeOffset values in a query, so the
+            // meet's events are filtered here.
+            List<Event> laterEvents = _context.Events
+                .Where(other => other.MeetId == meetId &&
+                    other.Id != eventId &&
+                    other.Status == EventStatuses.Scheduled)
+                .AsEnumerable()
+                .Where(other => other.StartTime > eventItem.StartTime)
+                .ToList();
+
+            foreach (Event other in laterEvents)
+            {
+                int shifted = Math.Clamp(
+                    other.DelayMinutes + delayChange, 0, EventStatuses.MaxDelayMinutes);
+                if (shifted == other.DelayMinutes) continue;
+
+                other.DelayMinutes = shifted;
+                other.StatusUpdatedAt = now;
+                changed.Add(other);
+            }
+        }
+
+        _context.SaveChanges();
+
+        return changed;
+    }
 }

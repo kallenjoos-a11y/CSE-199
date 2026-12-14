@@ -23,7 +23,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-041`.
+- `tasks/` — concise task records, currently through `T-042`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 - `docs/preview-deployments.md`, `frontend/vercel.json`, and `frontend/src/demo/` — Vercel preview links on every PR, running the frontend on built-in demo data (`npm run build:demo`).
 
@@ -36,6 +36,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - Future hosting direction: PostgreSQL is the approved likely production provider, but changing providers or deployment configuration requires explicit user approval.
 - Organizer accounts (T-040): ASP.NET Core Identity with an HttpOnly cookie (`bethere.organizer`). Every POST/PUT/DELETE on meets, events, participants and registrations requires a signed-in organizer of that meet (`Auth/MeetOrganizerRequirement.cs`, `MeetOrganizers` table). Spectator reads and push subscriptions stay anonymous. No public sign-up: accounts come from `dotnet BeThere.dll --add-organizer EMAIL`, and Development seeds `demo@bethere.test` / `bethere-demo`.
 - Meet setup (T-041): new meets are drafts (`Meet.IsPublished`, existing meets published). `HideDraftMeetsFilter` answers 404 to every GET under `/bt/meet/{meetId}` and to code lookups for a draft unless the caller organizes it; push subscriptions need a published meet. `PUT /bt/meet/{id}/published`, `PUT /bt/meet/{id}/registrations/{id}` (details only) and `GET /bt/sports` were added. Admin screens live in `frontend/src/components/admin/`; organizer addresses are `/admin`, `/admin/new` and `/admin/meet/CODE/{schedule|people|entries|details}` (`parseAdminRoute`). Times are typed on the meet's clock and converted in `utils/zonedTime.js`. Previews keep organizer edits for the browser tab (`demo/demoAdmin.js`).
+- Meet day (T-042): `Event.Status`, `DelayMinutes`, `StatusUpdatedAt`; `PUT /bt/meet/{id}/events/{id}/status` (optionally shifting later events) runs the push pass for that meet straight away. The admin "Meet day" tab is `/admin/meet/CODE/live`. The spectator app re-reads events every 30 seconds and on returning to the tab. Backend tests can set the API clock with `Factory.Clock.SetNow`.
 
 ## Implemented backend behavior
 
@@ -80,7 +81,7 @@ The frontend currently:
 - Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
 - Shares every followed person in one link through "Share all" in My People (T-035). Opening a share link shows a "Shared with you" banner with "Follow all" and "Show my people"; the shared people never overwrite the viewer's own follow list.
 - Uses reusable participant three-dot menus on My People rows and individual schedules. Each menu contains Share schedule and state-aware Follow/Unfollow actions.
-- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js`. With web push (T-037) the server sends those alerts even when the app is closed (`utils/webPush.js`, `hooks/usePushAlerts.js`); without server keys the open app shows them itself. Timing rules live in `frontend/src/utils/eventAlerts.js` and are mirrored in `backend/BeThere/Services/Push/PushAlertRules.cs`.
+- Shows in-app live event alerts (T-033): Live now / Starts in N min badges, an alert strip for followed people, and opt-in browser notifications through `public/sw.js`. With web push (T-037) the server sends those alerts even when the app is closed (`utils/webPush.js`, `hooks/usePushAlerts.js`); without server keys the open app shows them itself. Timing rules live in `frontend/src/utils/eventAlerts.js` and are mirrored in `backend/BeThere/Services/Push/PushAlertRules.cs`. Since T-042 the organizer's event status (live, done, cancelled) wins over the clock, delays move the expected start, and a "running late" alert (`delay:N`) is added; change both files together.
 - Uses a welcoming pre-meet join screen with a meet-code form, “No account required” message, and three-step explanation.
 
 Important frontend files include:

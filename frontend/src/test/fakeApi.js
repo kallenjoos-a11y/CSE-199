@@ -67,9 +67,15 @@ function jsonResponse(body, status = 200) {
  * Replaces window.fetch with a fake BeThere API that knows one meet.
  * Pass `failing: true` to make every request return a 500, and
  * `pushPublicKey` to act like a server with web push keys configured, and
- * `organizerEmail` to act like an organizer is signed in.
+ * `organizerEmail` to act like an organizer is signed in, and `getEvents` to
+ * change the events between requests (as an organizer would on meet day).
  */
-export function installFakeApi({ failing = false, pushPublicKey = null, organizerEmail = null } = {}) {
+export function installFakeApi({
+  failing = false,
+  pushPublicKey = null,
+  organizerEmail = null,
+  getEvents = () => fakeEvents,
+} = {}) {
   const fetchMock = vi.fn(async (url) => {
     if (failing) {
       return new Response('Server error', { status: 500 })
@@ -106,7 +112,7 @@ export function installFakeApi({ failing = false, pushPublicKey = null, organize
     }
 
     const routes = {
-      [`/bt/meet/${fakeMeet.id}/events`]: fakeEvents,
+      [`/bt/meet/${fakeMeet.id}/events`]: getEvents(),
       [`/bt/meet/${fakeMeet.id}/participants`]: fakeParticipants,
       [`/bt/meet/${fakeMeet.id}/registrations`]: fakeRegistrations,
     }

@@ -61,6 +61,12 @@ public class MeetDbContext : IdentityDbContext<IdentityUser>
 
             eventEntity.Property(eventItem => eventItem.Details)
                 .HasConversion(DetailsJson.Converter, DetailsJson.Comparer);
+
+            // Events that existed before meet-day controls are "scheduled".
+            eventEntity.Property(eventItem => eventItem.Status)
+                .HasMaxLength(10)
+                .IsRequired()
+                .HasDefaultValue(EventStatuses.Scheduled);
         });
 
         modelBuilder.Entity<Participant>(participantEntity =>

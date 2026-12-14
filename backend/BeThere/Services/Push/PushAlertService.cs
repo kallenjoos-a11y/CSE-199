@@ -30,16 +30,21 @@ public class PushAlertService
         _logger = logger;
     }
 
-    /// <summary>Sends every alert that is due at <paramref name="now"/>. Returns how many were sent.</summary>
+    /// <summary>
+    /// Sends every alert that is due at <paramref name="now"/>, for one meet
+    /// or all of them. Returns how many were sent.
+    /// </summary>
     public async Task<int> SendDueAlertsAsync(
         DateTimeOffset now,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? meetId = null)
     {
         List<PushSubscription> subscriptions = await _context.PushSubscriptions
             .Include(subscription => subscription.Meet)
             .Include(subscription => subscription.SentAlerts)
             // A meet taken back to a draft stops alerting until it is published again.
             .Where(subscription => subscription.Meet.IsPublished)
+            .Where(subscription => meetId == null || subscription.MeetId == meetId)
             .ToListAsync(cancellationToken);
 
         int sentCount = 0;
@@ -53,9 +58,8 @@ public class PushAlertService
             List<(Event Event, string Status)> dueEvents = (await _context.Events
                     .Where(eventItem => eventItem.MeetId == meetGroup.Key)
                     .ToListAsync(cancellationToken))
-                .Select(eventItem => (eventItem, PushAlertRules.GetEventStatus(eventItem, now)))
-                .Where(item => item.Item2 is not null)
-                .Select(item => (item.eventItem, item.Item2!))
+                .SelectMany(eventItem => PushAlertRules.GetDueStatuses(eventItem, now)
+                    .Select(status => (eventItem, status)))
                 .ToList();
 
             if (dueEvents.Count == 0) continue;
@@ -91,7 +95,7 @@ public class PushAlertService
 
         // Soonest first, like the in-app alert strip.
         foreach ((Event eventItem, string status) in
-            dueEvents.OrderBy(item => item.Event.StartTime))
+            dueEvents.OrderBy(item => PushAlertRules.GetExpectedStart(item.Event)))
         {
             bool alreadySent = subscription.SentAlerts.Any(sentAlert =>
                 sentAlert.EventId == eventItem.Id && sentAlert.Status == status);
@@ -107,7 +111,8 @@ public class PushAlertService
             if (names.Count == 0) continue;
 
             (string title, string body) =
-                PushAlertRules.Describe(eventItem, status, names, now);
+                PushAlertRules.Describe(
+                    eventItem, status, names, now, subscription.Meet.TimeZoneId);
             string meetCode = subscription.Meet.MeetCode;
             string payload = JsonSerializer.Serialize(new
             {
