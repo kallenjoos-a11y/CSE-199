@@ -564,6 +564,7 @@ See [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F)
 - Organizer pre-event messages (backlog, not scheduled): see "Organizer pre-event messages" in section 13.
 - An athlete side of the app (backlog, not needed now): see "Athlete / participant mode" in section 13.
 - AI interpretation of free-text updates.
+- AI delay-recovery assistant (backlog, not scheduled): see "AI delay-recovery assistant" in section 13.
 
 ## 12. Learning and Portfolio Goals
 
@@ -609,6 +610,17 @@ Warm-up and report guidance would eventually need rules that account for event t
 While building a meet, an organizer writes a custom message and picks how many minutes before each participant's event it is sent, for example "Your event starts in 10 minutes. Start warming up." This is the organizer-controlled version of the warm-up guidance above. It would use the expected start (planned start plus delay) so a delayed event moves the message with it, and be deduped like other push alerts.
 
 Open question: today alerts go only to spectators who follow someone, and participants have no way to say "this is me." Participants would need a way to receive the message, such as following themselves or a participant opt-in on their own schedule. The planned athlete side of the app (see "Athlete / participant mode") is the natural home for this. Decide whether spectators following that athlete also see it.
+
+### AI delay-recovery assistant — Backlog (December 14, 2026)
+
+**Status: Future idea from the user; not scheduled. Comes after admin Phase 3 and the paper-to-meet agent (Phase 5).**
+
+When an event runs late, the assistant proposes a reshuffled schedule that resolves conflicts and finishes as close to the original end time as possible.
+
+- **Solver for correctness:** a constraint solver (for example Google OR-Tools) finds a valid order that never double-books an athlete, venue, or lane. An LLM alone cannot guarantee a valid schedule.
+- **AI for the human layer:** an LLM turns "the 200m is running 20 late" into a proposal, explains it in plain words ("Move long jump up 15 min; the meet ends 5 min late instead of 20"), and accepts soft rules organizers type in, such as "keep finals after 2 PM."
+- **Organizer stays in charge:** the proposal appears on the Meet day screen; nothing changes until the organizer taps Apply, and then the existing delay alerts tell spectators.
+- **Prerequisites the app does not track yet:** which events share a venue or lane, minimum rest between an athlete's events, typical event lengths, and which events can run in parallel.
 
 ### Organizer mode
 
@@ -699,6 +711,7 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Backlog — December 14, 2026 | Reusable teams: organizers select or create a team and pull its players into a meet. Not scheduled. | Faster meet setup than entering athletes one by one; needs team rosters that live outside a single meet. |
 | Backlog — December 14, 2026 | Organizer pre-event messages: a custom message sent a chosen number of minutes before each participant's event. Not scheduled. | Gives organizers warm-up and check-in reminders; builds on Phase 3's alert rules and needs a way for participants to receive alerts. |
 | Backlog — December 14, 2026 | Build an athlete side of the app eventually; not needed now. | Athletes need their own schedule, warm-up guidance, and a way to receive organizer pre-event messages. |
+| Backlog — December 14, 2026 | AI delay-recovery assistant: a constraint solver plus an LLM proposes a reshuffled schedule after a delay, and the organizer approves it on the Meet day screen. Not scheduled; after Phase 3 and Phase 5. | Recovers delays with valid schedules (solver) that organizers can understand and steer (LLM), without the app changing anything on its own. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 
