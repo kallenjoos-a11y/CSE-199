@@ -54,7 +54,7 @@ function ScheduleFilters({
             type="search"
             value={filters.search}
             onChange={(event) => update('search', event.target.value)}
-            placeholder="Search events, athletes, or teams"
+            placeholder="Search events or athletes"
           />
         </label>
 
