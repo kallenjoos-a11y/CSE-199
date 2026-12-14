@@ -562,6 +562,7 @@ See [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F)
 - PostgreSQL. SQLite stays for now (decided December 14, 2026); switch when hosting moves off the laptop, when more than one server runs the API, or if "database is locked" errors appear. Until then, back up `bethere.db` regularly (`docs/self-hosting.md`).
 - Reusable teams (backlog, not scheduled): see "Reusable teams" in section 13.
 - Organizer pre-event messages (backlog, not scheduled): see "Organizer pre-event messages" in section 13.
+- An athlete side of the app (backlog, not needed now): see "Athlete / participant mode" in section 13.
 - AI interpretation of free-text updates.
 
 ## 12. Learning and Portfolio Goals
@@ -592,6 +593,8 @@ Demonstrate a functioning full-stack prototype and be able to explain the proble
 
 ### Athlete / participant mode
 
+**Status update — December 14, 2026:** the user wants an athlete side of the app eventually; backlog, not needed now. An athlete view would also answer how athletes receive organizer pre-event messages (below).
+
 - A participant-focused view of their own schedule.
 - Warm-up guidance based on scheduled start time.
 - Recommended report or check-in time.
@@ -605,7 +608,7 @@ Warm-up and report guidance would eventually need rules that account for event t
 
 While building a meet, an organizer writes a custom message and picks how many minutes before each participant's event it is sent, for example "Your event starts in 10 minutes. Start warming up." This is the organizer-controlled version of the warm-up guidance above. It would use the expected start (planned start plus delay) so a delayed event moves the message with it, and be deduped like other push alerts.
 
-Open question: today alerts go only to spectators who follow someone, and participants have no way to say "this is me." Participants would need a way to receive the message, such as following themselves or a participant opt-in on their own schedule. Decide whether spectators following that athlete also see it.
+Open question: today alerts go only to spectators who follow someone, and participants have no way to say "this is me." Participants would need a way to receive the message, such as following themselves or a participant opt-in on their own schedule. The planned athlete side of the app (see "Athlete / participant mode") is the natural home for this. Decide whether spectators following that athlete also see it.
 
 ### Organizer mode
 
@@ -695,6 +698,7 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Decided — December 14, 2026 | Keep SQLite for now; move to PostgreSQL when hosting leaves the laptop, when more than one server runs, or if "database is locked" errors appear. Back up `bethere.db` regularly until then. | One laptop and a small number of organizers is well within SQLite's limits; PostgreSQL adds hosting work that is not needed yet. |
 | Backlog — December 14, 2026 | Reusable teams: organizers select or create a team and pull its players into a meet. Not scheduled. | Faster meet setup than entering athletes one by one; needs team rosters that live outside a single meet. |
 | Backlog — December 14, 2026 | Organizer pre-event messages: a custom message sent a chosen number of minutes before each participant's event. Not scheduled. | Gives organizers warm-up and check-in reminders; builds on Phase 3's alert rules and needs a way for participants to receive alerts. |
+| Backlog — December 14, 2026 | Build an athlete side of the app eventually; not needed now. | Athletes need their own schedule, warm-up guidance, and a way to receive organizer pre-event messages. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 
