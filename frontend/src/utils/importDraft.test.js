@@ -113,6 +113,13 @@ describe('draftFromSpreadsheet', () => {
     expect(findDraftProblems(draft)).toEqual({ 'events.e3': ['Start time is required.'] })
   })
 
+  it('warns about an end before the start and a Last, First name', () => {
+    const { draft } = draftFromSpreadsheet('Event,Start,End,Location,Name\nMile,3:30 PM,3:00 PM,Track,"Lopez, Maya"', trackMeet)
+    expect(draft.events[0].end).toBeNull()
+    expect(draft.events[0].warnings).toContain('Row 2: the end time 3:00 PM is not after the start, so it was left out.')
+    expect(draft.people[0].warnings).toEqual(['Check the name order: "Lopez, Maya" looks like Last, First.'])
+  })
+
   it('joins first and last name columns', () => {
     const { draft } = draftFromSpreadsheet('First,Last,Event,Time\nAva,Brooks,60m,8am', trackMeet)
     expect(draft.people[0].name).toBe('Ava Brooks')

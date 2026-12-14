@@ -241,6 +241,7 @@ export function draftFromSpreadsheet(text, meet) {
       }
       if (!start) warnings.push(startText ? `Row ${line}: couldn't read the start time "${startText}".` : `Row ${line}: no start time.`)
       if (endText && !end) warnings.push(`Row ${line}: couldn't read the end time "${endText}", so it was left out.`)
+      if (start && end && end <= start) warnings.push(`Row ${line}: the end time ${endText} is not after the start, so it was left out.`)
       if (date && (date < meet.startDate || date > meet.endDate)) warnings.push('This date is outside the meet days.')
 
       const details = readDetails(eventFields, columns, cells, warnings)
@@ -277,7 +278,10 @@ export function draftFromSpreadsheet(text, meet) {
       const key = `${normalize(fullName)}|${normalize(team)}`
       person = peopleByKey.get(key)
       if (!person) {
-        person = { key: `p${peopleByKey.size + 1}`, name: fullName, team, warnings: [] }
+        const warnings = fullName.includes(',')
+          ? [`Check the name order: "${fullName}" looks like Last, First.`]
+          : []
+        person = { key: `p${peopleByKey.size + 1}`, name: fullName, team, warnings }
         peopleByKey.set(key, person)
         draft.people.push(person)
       }
