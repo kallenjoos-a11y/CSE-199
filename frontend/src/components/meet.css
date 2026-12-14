@@ -173,6 +173,21 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 520px) {
+  /* Stack the heading over its actions so a long notice (such as
+     "Notifications are blocked...") can't squeeze the heading until it
+     breaks mid-word. */
+  .dashboard__section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
+  .dashboard__section-actions {
+    justify-content: space-between;
+  }
+
+  .alerts-toggle__hint {
+    flex: 1 1 0;
+    max-width: none;
+  }
 }
