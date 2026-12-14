@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import Header from '../eventHeader.jsx'
 import AdminSignIn from './adminSignIn.jsx'
 import MyMeets from './myMeets.jsx'
+import CreateMeet from './createMeet.jsx'
+import MeetSetup from './meetSetup.jsx'
+import useRoute from '../../hooks/useRoute'
+import { parseAdminRoute } from '../../utils/routes'
 import { getCurrentOrganizer, signOut } from '../../api/adminApi'
 import './admin.css'
 
@@ -11,6 +15,8 @@ function AdminApp() {
   // undefined while checking the sign-in cookie, null when signed out.
   const [organizer, setOrganizer] = useState(undefined)
   const [loadError, setLoadError] = useState('')
+  const [location, navigate] = useRoute()
+  const route = parseAdminRoute(location.pathname)
 
   useEffect(() => {
     document.title = 'BeThere organizers'
@@ -57,7 +63,11 @@ function AdminApp() {
       {organizer === null && (
         <AdminSignIn onSignedIn={setOrganizer} initialError={loadError} />
       )}
-      {organizer && <MyMeets />}
+      {organizer && route.page === 'meets' && <MyMeets navigate={navigate} />}
+      {organizer && route.page === 'new' && <CreateMeet navigate={navigate} />}
+      {organizer && route.page === 'meet' && (
+        <MeetSetup key={route.meetCode} meetCode={route.meetCode} tab={route.tab} navigate={navigate} />
+      )}
     </div>
   )
 }

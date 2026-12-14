@@ -78,13 +78,27 @@ public abstract class ApiTestBase : IDisposable
         timeZoneId = "America/Denver"
     };
 
-    protected async Task<Meet> CreateMeetAsync(string name = "Test Meet")
+    /// <summary>
+    /// Creates a meet as the main organizer. New meets start as drafts; most
+    /// tests want one spectators can see, so it is published unless asked not to.
+    /// </summary>
+    protected async Task<Meet> CreateMeetAsync(string name = "Test Meet", bool publish = true)
     {
         HttpResponseMessage response =
             await Client.PostAsJsonAsync("/bt/meet", ValidMeet(name));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Meet meet = (await response.Content.ReadFromJsonAsync<Meet>())!;
 
-        return (await response.Content.ReadFromJsonAsync<Meet>())!;
+        if (publish)
+        {
+            HttpResponseMessage published = await Client.PutAsJsonAsync(
+                $"/bt/meet/{meet.Id}/published",
+                new { isPublished = true });
+            Assert.Equal(HttpStatusCode.OK, published.StatusCode);
+            meet = (await published.Content.ReadFromJsonAsync<Meet>())!;
+        }
+
+        return meet;
     }
 
     protected async Task<Event> CreateEventAsync(

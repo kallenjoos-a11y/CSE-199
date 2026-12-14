@@ -20,7 +20,8 @@ if (args.Contains("--generate-vapid-keys"))
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    options.Filters.Add<HideDraftMeetsFilter>());
 
 //TODO change from in memory database to sqlLite
 
@@ -92,6 +93,8 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddScoped<IAuthorizationHandler, MeetOrganizerHandler>();
 builder.Services.AddScoped<OrganizerAccounts>();
+builder.Services.AddScoped<MeetAccess>();
+builder.Services.AddScoped<HideDraftMeetsFilter>();
 
 // Web push: phones get "starting soon" / "live now" alerts even when BeThere
 // is closed. Keys come from configuration (environment variables on the

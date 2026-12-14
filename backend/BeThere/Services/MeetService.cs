@@ -25,6 +25,19 @@ public class MeetService
             .ToList();
     }
 
+    public Meet? SetPublished(int meetId, bool isPublished)
+    {
+        Meet? meet = _context.Meets.Find(meetId);
+        if (meet == null)
+        {
+            return null;
+        }
+
+        meet.IsPublished = isPublished;
+        _context.SaveChanges();
+        return meet;
+    }
+
     public void SaveChanges()
     {
         _context.SaveChanges();
@@ -61,7 +74,8 @@ public class MeetService
             EndDate = meet.EndDate,
             TimeZoneId = meet.TimeZoneId,
             Sport = meet.Sport,
-            MeetCode = meetCode
+            MeetCode = meetCode,
+            IsPublished = false
         };
 
         _context.Meets.Add(newMeet);

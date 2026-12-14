@@ -84,3 +84,79 @@ export async function getMyMeets() {
 
   return response.json()
 }
+
+// ---- Building a meet (Phase 2) ----
+
+// Turns an API error into one readable sentence. Validation errors come back
+// as { errors: { Field: ["message"] } }; others as { title } or plain text.
+async function readError(response, fallback) {
+  try {
+    const text = await response.text()
+    try {
+      const body = JSON.parse(text)
+      const messages = Object.values(body.errors ?? {}).flat()
+      if (messages.length > 0) return messages.join(' ')
+      if (body.title) return body.title
+    } catch {
+      if (text && text.length < 200) return text.replace(/^"|"$/g, '')
+    }
+  } catch {
+    // fall through
+  }
+  return fallback
+}
+
+async function send(method, url, body, fallback) {
+  const response = await fetch(url, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+  if (response.status === 401) {
+    throw new Error('Your sign-in has ended. Reload the page and sign in again.')
+  }
+
+  if (!response.ok) {
+    throw new Error(await readError(response, fallback))
+  }
+
+  return response.status === 204 ? null : response.json()
+}
+
+export const getSports = () => send('GET', '/bt/sports', undefined, 'The list of sports could not be loaded.')
+
+export const createMeet = (meet) => send('POST', '/bt/meet', meet, 'The meet could not be created.')
+
+export const updateMeet = (meetId, meet) =>
+  send('PUT', `/bt/meet/${meetId}`, meet, 'The meet could not be saved.')
+
+export const setMeetPublished = (meetId, isPublished) =>
+  send('PUT', `/bt/meet/${meetId}/published`, { isPublished }, 'The meet could not be published.')
+
+export const createEvent = (meetId, event) =>
+  send('POST', `/bt/meet/${meetId}/events`, event, 'The event could not be added.')
+
+export const updateEvent = (meetId, eventId, event) =>
+  send('PUT', `/bt/meet/${meetId}/events/${eventId}`, event, 'The event could not be saved.')
+
+export const deleteEvent = (meetId, eventId) =>
+  send('DELETE', `/bt/meet/${meetId}/events/${eventId}`, undefined, 'The event could not be deleted.')
+
+export const createParticipant = (meetId, participant) =>
+  send('POST', `/bt/meet/${meetId}/participants`, participant, 'The person could not be added.')
+
+export const updateParticipant = (meetId, participantId, participant) =>
+  send('PUT', `/bt/meet/${meetId}/participants/${participantId}`, participant, 'The person could not be saved.')
+
+export const deleteParticipant = (meetId, participantId) =>
+  send('DELETE', `/bt/meet/${meetId}/participants/${participantId}`, undefined, 'The person could not be deleted.')
+
+export const createEntry = (meetId, entry) =>
+  send('POST', `/bt/meet/${meetId}/registrations`, entry, 'The entry could not be added.')
+
+export const updateEntryDetails = (meetId, entryId, details) =>
+  send('PUT', `/bt/meet/${meetId}/registrations/${entryId}`, { details }, 'The entry could not be saved.')
+
+export const deleteEntry = (meetId, entryId) =>
+  send('DELETE', `/bt/meet/${meetId}/registrations/${entryId}`, undefined, 'The entry could not be removed.')

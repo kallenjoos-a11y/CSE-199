@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { getMyMeets } from '../../api/adminApi'
 import { formatMeetDates } from '../../utils/formatMeetTime'
+import { buildAdminPath } from '../../utils/routes'
+import AdminLink from './adminLink'
 
-// The meets this organizer runs. Creating and editing meets comes in the
-// next step of the admin plan, so for now each meet links to its spectator view.
-function MyMeets() {
+// The meets this organizer runs, each opening its set-up pages.
+function MyMeets({ navigate }) {
   const [meets, setMeets] = useState(null)
   const [error, setError] = useState('')
 
@@ -26,13 +27,20 @@ function MyMeets() {
 
   return (
     <main className="admin-page">
-      <p className="admin-eyebrow">Organizer</p>
-      <h1>My meets</h1>
+      <div className="admin-title-row">
+        <div>
+          <p className="admin-eyebrow">Organizer</p>
+          <h1>My meets</h1>
+        </div>
+        <AdminLink to="/admin/new" navigate={navigate} className="admin-button">
+          Create meet
+        </AdminLink>
+      </div>
 
       {error && <p className="admin-error" role="alert">{error}</p>}
       {!error && meets === null && <p className="admin-status" role="status">Loading your meets…</p>}
       {meets?.length === 0 && (
-        <p className="admin-muted">You don't run any meets yet.</p>
+        <p className="admin-muted">You don't run any meets yet. Create one to get started.</p>
       )}
 
       {meets?.length > 0 && (
@@ -40,7 +48,16 @@ function MyMeets() {
           {meets.map((meet) => (
             <li key={meet.id} className="admin-meet">
               <div>
-                <h2>{meet.name}</h2>
+                <h2>
+                  <AdminLink
+                    to={buildAdminPath({ page: 'meet', meetCode: meet.meetCode })}
+                    navigate={navigate}
+                    className="admin-meet__link"
+                  >
+                    {meet.name}
+                  </AdminLink>
+                  {meet.isPublished === false && <span className="admin-badge">Draft</span>}
+                </h2>
                 <p className="admin-muted">
                   {formatMeetDates(meet.startDate, meet.endDate)} · {meet.location}
                 </p>

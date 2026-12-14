@@ -15,11 +15,16 @@ public class BeThereController : ControllerBase
 {
     private readonly MeetService _meetService;
     private readonly OrganizerAccounts _organizerAccounts;
+    private readonly MeetAccess _meetAccess;
 
-    public BeThereController(MeetService meetService, OrganizerAccounts organizerAccounts)
+    public BeThereController(
+        MeetService meetService,
+        OrganizerAccounts organizerAccounts,
+        MeetAccess meetAccess)
     {
         _meetService = meetService;
         _organizerAccounts = organizerAccounts;
+        _meetAccess = meetAccess;
     }
 
     /// <summary>The meets the signed-in organizer runs, soonest first.</summary>
@@ -47,7 +52,8 @@ public class BeThereController : ControllerBase
     {
         Meet? meet = _meetService.GetMeetByCode(meetCode);
 
-        if (meet == null)
+        // A draft looks exactly like an unknown code to spectators.
+        if (meet == null || !_meetAccess.CanView(meet, User))
         {
             return NotFound();
         }
@@ -118,6 +124,15 @@ public class BeThereController : ControllerBase
         }
 
         return Ok(updatedMeet);
+    }
+
+    /// <summary>Publishes the meet for spectators, or takes it back to a draft.</summary>
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
+    [HttpPut("{meetId}/published")]
+    public ActionResult<Meet> SetPublished(int meetId, [FromBody] SetPublishedDto dto)
+    {
+        Meet? meet = _meetService.SetPublished(meetId, dto.IsPublished);
+        return meet == null ? NotFound() : Ok(meet);
     }
 
     [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]

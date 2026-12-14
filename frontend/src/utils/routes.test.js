@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRoutePath, isAdminPath, parseRoute } from './routes'
+import { buildAdminPath, buildRoutePath, isAdminPath, parseAdminRoute, parseRoute } from './routes'
 
 describe('parseRoute', () => {
   it('reads each view of a meet', () => {
@@ -52,5 +52,22 @@ describe('isAdminPath', () => {
     expect(isAdminPath('/administer')).toBe(false)
     expect(isAdminPath('/meet/ADMN')).toBe(false)
     expect(isAdminPath('/')).toBe(false)
+  })
+})
+
+describe('admin routes', () => {
+  it('reads each organizer page', () => {
+    expect(parseAdminRoute('/admin')).toEqual({ page: 'meets' })
+    expect(parseAdminRoute('/admin/new')).toEqual({ page: 'new' })
+    expect(parseAdminRoute('/admin/meet/fall')).toEqual({ page: 'meet', meetCode: 'FALL', tab: 'schedule' })
+    expect(parseAdminRoute('/admin/meet/FALL/entries/')).toEqual({ page: 'meet', meetCode: 'FALL', tab: 'entries' })
+    expect(parseAdminRoute('/admin/meet/FALL/nope')).toEqual({ page: 'meet', meetCode: 'FALL', tab: 'schedule' })
+    expect(parseAdminRoute('/admin/whatever')).toEqual({ page: 'meets' })
+  })
+
+  it('builds the same addresses back', () => {
+    expect(buildAdminPath()).toBe('/admin')
+    expect(buildAdminPath({ page: 'new' })).toBe('/admin/new')
+    expect(buildAdminPath({ page: 'meet', meetCode: 'FALL', tab: 'people' })).toBe('/admin/meet/FALL/people')
   })
 })

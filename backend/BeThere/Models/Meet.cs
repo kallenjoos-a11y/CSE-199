@@ -36,6 +36,13 @@ public class Meet : IValidatableObject
     public IReadOnlyList<SportDetailField> DetailFields =>
         SportTemplates.Find(Sport)?.Fields ?? Array.Empty<SportDetailField>();
 
+    /// <summary>
+    /// Whether spectators can open the meet. New meets start as drafts so
+    /// organizers can build them first; meets from before this existed are
+    /// published. Organizers always see their own meets.
+    /// </summary>
+    public bool IsPublished { get; set; } = true;
+
     public List<Event> Events { get; set; } = new();
 
     public List<Participant> Participants { get; set; } = new();
