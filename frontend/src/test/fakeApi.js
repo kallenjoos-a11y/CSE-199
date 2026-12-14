@@ -66,15 +66,22 @@ function jsonResponse(body, status = 200) {
 /**
  * Replaces window.fetch with a fake BeThere API that knows one meet.
  * Pass `failing: true` to make every request return a 500, and
- * `pushPublicKey` to act like a server with web push keys configured.
+ * `pushPublicKey` to act like a server with web push keys configured, and
+ * `organizerEmail` to act like an organizer is signed in.
  */
-export function installFakeApi({ failing = false, pushPublicKey = null } = {}) {
+export function installFakeApi({ failing = false, pushPublicKey = null, organizerEmail = null } = {}) {
   const fetchMock = vi.fn(async (url) => {
     if (failing) {
       return new Response('Server error', { status: 500 })
     }
 
     const path = String(url)
+
+    if (path === '/bt/auth/me') {
+      return organizerEmail
+        ? jsonResponse({ email: organizerEmail })
+        : new Response(null, { status: 401 })
+    }
 
     if (path === '/bt/push/public-key') {
       return pushPublicKey

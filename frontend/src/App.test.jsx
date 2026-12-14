@@ -527,3 +527,51 @@ describe('sport-specific details', () => {
     expect(within(sprint).getByText('Heat 2 · Lane 5')).toBeInTheDocument()
   })
 })
+
+describe('organizers viewing a meet', () => {
+  async function openMeetMenu(user) {
+    await user.click(screen.getByRole('button', { name: 'Open meet menu' }))
+    return screen.getByRole('complementary', { name: 'Meet menu' })
+  }
+
+  it('offers signed-in organizers a way back to the organizer view', async () => {
+    localStorage.setItem('bethere.organizer-signed-in', 'true')
+    installFakeApi({ organizerEmail: 'coach@example.com' })
+    const user = renderApp()
+    await joinMeet(user)
+
+    const menu = await openMeetMenu(user)
+    const backLink = await within(menu).findByRole('link', { name: 'Back to organizer view' })
+
+    expect(backLink).toHaveAttribute('href', '/admin')
+    // It sits right above Leave meet.
+    expect(backLink.nextElementSibling).toBe(
+      within(menu).getByRole('button', { name: 'Leave meet' })
+    )
+  })
+
+  it('never asks the server about spectators who have not signed in', async () => {
+    const fetchMock = installFakeApi()
+    const user = renderApp()
+    await joinMeet(user)
+
+    const menu = await openMeetMenu(user)
+
+    expect(within(menu).queryByRole('link', { name: 'Back to organizer view' })).toBeNull()
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContain('/bt/auth/me')
+  })
+
+  it('hides the link once the organizer session has ended', async () => {
+    localStorage.setItem('bethere.organizer-signed-in', 'true')
+    installFakeApi()
+    const user = renderApp()
+    await joinMeet(user)
+
+    const menu = await openMeetMenu(user)
+
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('bethere.organizer-signed-in')).toBeNull()
+    )
+    expect(within(menu).queryByRole('link', { name: 'Back to organizer view' })).toBeNull()
+  })
+})

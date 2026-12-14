@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import useDismissable from '../hooks/useDismissable'
+import useIsOrganizer from '../hooks/useIsOrganizer'
 import { formatMeetDates } from '../utils/formatMeetTime'
 import './viewerHeader.css'
 
@@ -14,6 +15,7 @@ export function ViewerNavigation({
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuButtonRef = useRef(null)
   const closeMenu = useCallback(() => setIsMenuOpen(false), [])
+  const isOrganizer = useIsOrganizer()
 
   // The scrim already handles outside clicks; this adds Escape and focus return.
   useDismissable(isMenuOpen, closeMenu, null, menuButtonRef)
@@ -95,6 +97,12 @@ export function ViewerNavigation({
               <button type="button" onClick={() => navigate(onViewMySchedule)}>My Schedule</button>
               <button type="button" onClick={() => navigate(onViewFullSchedule)}>Full Schedule</button>
             </nav>
+
+            {isOrganizer && (
+              <a className="viewer-menu__organizer" href="/admin">
+                Back to organizer view
+              </a>
+            )}
 
             <button type="button" className="viewer-menu__leave" onClick={onLeave}>
               Leave meet

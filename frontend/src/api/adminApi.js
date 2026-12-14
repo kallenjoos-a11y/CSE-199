@@ -11,6 +11,28 @@ async function readProblemTitle(response, fallback) {
   }
 }
 
+// Remembered on this device after an organizer signs in, so the spectator
+// view only asks the server "who is signed in?" for organizers and never
+// for ordinary spectators. The cookie itself is the real proof.
+export const ORGANIZER_HINT_KEY = 'bethere.organizer-signed-in'
+
+function rememberOrganizer(isSignedIn) {
+  try {
+    if (isSignedIn) window.localStorage.setItem(ORGANIZER_HINT_KEY, 'true')
+    else window.localStorage.removeItem(ORGANIZER_HINT_KEY)
+  } catch {
+    // Storage can be blocked (private browsing); the hint is optional.
+  }
+}
+
+export function mightBeSignedInOrganizer() {
+  try {
+    return window.localStorage.getItem(ORGANIZER_HINT_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 // Returns { email } on success, or throws an Error whose message can be shown.
 export async function signIn(email, password) {
   const response = await fetch('/bt/auth/sign-in', {
@@ -26,11 +48,13 @@ export async function signIn(email, password) {
     throw new Error(message)
   }
 
+  rememberOrganizer(true)
   return response.json()
 }
 
 export async function signOut() {
   await fetch('/bt/auth/sign-out', { method: 'POST' })
+  rememberOrganizer(false)
 }
 
 // The signed-in organizer, or null when nobody is signed in.
@@ -38,6 +62,7 @@ export async function getCurrentOrganizer() {
   const response = await fetch('/bt/auth/me')
 
   if (response.status === 401) {
+    rememberOrganizer(false)
     return null
   }
 
@@ -45,6 +70,7 @@ export async function getCurrentOrganizer() {
     throw new Error('The organizer service could not be reached.')
   }
 
+  rememberOrganizer(true)
   return response.json()
 }
 
