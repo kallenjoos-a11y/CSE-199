@@ -302,7 +302,14 @@ It returns a `publicKey` when push is on and a 404 when it's off. With push off,
 
 ## Part 9: Your organizer account
 
-Organizer pages live at `https://<your-laptop>.ts.net/admin`. Accounts are invite-only, so create yours on the laptop once (after the update that adds organizer accounts):
+Organizer pages live at `https://<your-laptop>.ts.net/admin`. Accounts are invite-only, so create yours on the laptop once. First update the laptop so it has the organizer code (`~/CSE-199` is the git checkout; `~/bethere/app` is only the built copy and is not a git folder):
+
+```bash
+cd ~/CSE-199
+./scripts/home-server/deploy.sh --pull
+```
+
+Then create the account, with your own email:
 
 ```bash
 sudo systemctl stop bethere
@@ -312,7 +319,7 @@ ConnectionStrings__MeetDatabase="Data Source=$HOME/bethere/data/bethere.db" \
 sudo systemctl start bethere
 ```
 
-It asks for a password (10 or more characters; nothing shows while you type). It also makes you the owner of every meet that has no organizer yet, such as the demo meets. Run the same command again to reset a forgotten password; it also unlocks the account after five wrong tries. Add a second organizer the same way with their email.
+It asks `Password for … (10+ characters):` (nothing shows while you type) and ends with "Organizer … is ready". If you see "Now listening on…" instead, the app is still the old build: press Ctrl+C and run the deploy step above. A "Web push is off" line is normal here, because the push keys are only loaded by the service. It also makes you the owner of every meet that has no organizer yet, such as the demo meets. Run the same command again to reset a forgotten password; it also unlocks the account after five wrong tries. Add a second organizer the same way with their email.
 
 ## The database
 

@@ -1,4 +1,5 @@
-import { buildDemoMeets } from './demoData.js'
+import { buildDemoMeets, DEMO_SPORTS } from './demoData.js'
+import { handleDemoWrite } from './demoAdmin.js'
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -11,6 +12,9 @@ function jsonResponse(body, status = 200) {
 // account, so the sign-in hint matches on a developer's machine too.
 export const DEMO_ORGANIZER = { email: 'demo@bethere.test', password: 'bethere-demo' }
 const SIGNED_IN_KEY = 'bethere.demo.organizer-signed-in'
+// Organizer edits, kept for this browser tab so they survive moving between
+// the organizer pages and the spectator view (a full page load).
+const MEETS_KEY = 'bethere.demo.meets'
 
 function readJsonBody(init) {
   try {
@@ -20,14 +24,25 @@ function readJsonBody(init) {
   }
 }
 
+function readSavedMeets(storage) {
+  try {
+    const saved = storage.getItem(MEETS_KEY)
+    return saved ? JSON.parse(saved) : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Answers the BeThere API's read requests (/bt/...) from built-in demo data,
  * so a preview deployment works without a running .NET backend.
  * Every other request goes to the real network as usual.
  */
 export function createDemoFetch(realFetch, now = new Date(), storage = window.sessionStorage) {
-  const meets = buildDemoMeets(now)
+  const meets = readSavedMeets(storage) ?? buildDemoMeets(now)
   const isSignedIn = () => storage.getItem(SIGNED_IN_KEY) === 'true'
+  // Drafts are hidden from spectators, as on the real server.
+  const canSee = (meet) => meet.isPublished !== false || isSignedIn()
 
   return async function demoFetch(input, init) {
     const url = new URL(
@@ -72,11 +87,24 @@ export function createDemoFetch(realFetch, now = new Date(), storage = window.se
         : new Response(null, { status: 401 })
     }
 
+    if (url.pathname === '/bt/sports') {
+      return jsonResponse(DEMO_SPORTS)
+    }
+
+    if (method !== 'GET' && url.pathname.startsWith('/bt/meet')) {
+      if (!isSignedIn()) return new Response(null, { status: 401 })
+      const response = handleDemoWrite(meets, method, url.pathname, readJsonBody(init))
+      if (response) {
+        storage.setItem(MEETS_KEY, JSON.stringify(meets))
+        return response
+      }
+    }
+
     const codeMatch = url.pathname.match(/^\/bt\/meet\/code\/([^/]+)$/)
     if (codeMatch) {
       const code = decodeURIComponent(codeMatch[1]).trim().toUpperCase()
       const demo = meets.find((item) => item.meet.meetCode === code)
-      return demo ? jsonResponse(demo.meet) : new Response(null, { status: 404 })
+      return demo && canSee(demo.meet) ? jsonResponse(demo.meet) : new Response(null, { status: 404 })
     }
 
     const listMatch = url.pathname.match(
@@ -84,6 +112,7 @@ export function createDemoFetch(realFetch, now = new Date(), storage = window.se
     )
     if (listMatch) {
       const demo = meets.find((item) => item.meet.id === Number(listMatch[1]))
+      if (demo && !canSee(demo.meet)) return new Response(null, { status: 404 })
       return demo ? jsonResponse(demo[listMatch[2]]) : jsonResponse([])
     }
 

@@ -249,6 +249,73 @@ public class SportDetailsTests : ApiTestBase
         Assert.Equal(5, Assert.Single(registrations).Details!["lane"].GetInt32());
     }
 
+    private async Task<(Meet Meet, Registration Registration)> CreateEntryWithLaneAsync(int lane)
+    {
+        Meet meet = await CreateMeetAsync();
+        Event eventItem = await CreateEventAsync(meet.Id);
+        Participant participant = await CreateParticipantAsync(meet.Id);
+        HttpResponseMessage response = await Client.PostAsJsonAsync(
+            $"/bt/meet/{meet.Id}/registrations",
+            new { participantId = participant.Id, eventId = eventItem.Id, details = new { lane } });
+
+        return (meet, (await response.Content.ReadFromJsonAsync<Registration>())!);
+    }
+
+    [Fact]
+    public async Task UpdateRegistration_ChangesTheLaneOnly()
+    {
+        (Meet meet, Registration entry) = await CreateEntryWithLaneAsync(5);
+        Participant someoneElse = await CreateParticipantAsync(meet.Id, "Sam Rivera");
+
+        HttpResponseMessage response = await Client.PutAsJsonAsync(
+            $"/bt/meet/{meet.Id}/registrations/{entry.Id}",
+            new { participantId = someoneElse.Id, details = new { lane = 2 } });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Registration updated = (await response.Content.ReadFromJsonAsync<Registration>())!;
+        Assert.Equal(2, updated.Details!["lane"].GetInt32());
+        Assert.Equal(entry.ParticipantId, updated.ParticipantId);
+        Assert.Equal(entry.EventId, updated.EventId);
+    }
+
+    [Fact]
+    public async Task UpdateRegistration_ClearsTheLane()
+    {
+        (Meet meet, Registration entry) = await CreateEntryWithLaneAsync(5);
+
+        HttpResponseMessage response = await Client.PutAsJsonAsync(
+            $"/bt/meet/{meet.Id}/registrations/{entry.Id}",
+            new { details = new { lane = (int?)null } });
+
+        Registration updated = (await response.Content.ReadFromJsonAsync<Registration>())!;
+        Assert.Null(updated.Details);
+    }
+
+    [Fact]
+    public async Task UpdateRegistration_RejectsAnEventField()
+    {
+        (Meet meet, Registration entry) = await CreateEntryWithLaneAsync(5);
+
+        HttpResponseMessage response = await Client.PutAsJsonAsync(
+            $"/bt/meet/{meet.Id}/registrations/{entry.Id}",
+            new { details = new { heat = 2 } });
+
+        Assert.Contains("Heat belongs on the event", await ReadErrorsAsync(response));
+    }
+
+    [Fact]
+    public async Task UpdateRegistration_ReturnsNotFoundForAnEntryInAnotherMeet()
+    {
+        (_, Registration entry) = await CreateEntryWithLaneAsync(5);
+        Meet otherMeet = await CreateMeetAsync("Other");
+
+        HttpResponseMessage response = await Client.PutAsJsonAsync(
+            $"/bt/meet/{otherMeet.Id}/registrations/{entry.Id}",
+            new { details = new { lane = 1 } });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Fact]
     public async Task CreateRegistration_RejectsAnEventFieldOnTheRegistration()
     {

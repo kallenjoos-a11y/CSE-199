@@ -245,3 +245,27 @@ function buildDanceMeet() {
 export function buildDemoMeets(now = new Date()) {
   return [buildFallMeet(), buildLiveMeet(now), buildDanceMeet()]
 }
+
+// The same sport templates as backend/BeThere/Sports/SportTemplates.cs, for
+// the create-meet form in previews (GET /bt/sports).
+export const DEMO_SPORTS = [
+  { sport: 'track', name: 'Track and field', fields: TRACK_DETAIL_FIELDS },
+  { sport: 'swim', name: 'Swimming', fields: TRACK_DETAIL_FIELDS },
+  {
+    sport: 'gymnastics',
+    name: 'Gymnastics',
+    fields: [
+      { key: 'rotation', label: 'Rotation', level: 'Event', type: 'Number' },
+      { key: 'apparatus', label: 'Apparatus', level: 'Event', type: 'Text' },
+    ],
+  },
+  {
+    sport: 'dance',
+    name: 'Dance',
+    fields: [
+      { key: 'studio', label: 'Studio', level: 'Event', type: 'Text' },
+      { key: 'category', label: 'Category', level: 'Event', type: 'Text' },
+      { key: 'order', label: 'Order', level: 'Registration', type: 'Number' },
+    ],
+  },
+]

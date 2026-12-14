@@ -116,6 +116,7 @@ public class OrganizerAuthTests : ApiTestBase
     {
         { "PUT", "/bt/meet/{meet}" },
         { "DELETE", "/bt/meet/{meet}" },
+        { "PUT", "/bt/meet/{meet}/published" },
         { "POST", "/bt/meet/{meet}/events" },
         { "PUT", "/bt/meet/{meet}/events/{event}" },
         { "DELETE", "/bt/meet/{meet}/events/{event}" },
@@ -123,6 +124,7 @@ public class OrganizerAuthTests : ApiTestBase
         { "PUT", "/bt/meet/{meet}/participants/{participant}" },
         { "DELETE", "/bt/meet/{meet}/participants/{participant}" },
         { "POST", "/bt/meet/{meet}/registrations" },
+        { "PUT", "/bt/meet/{meet}/registrations/{registration}" },
         { "DELETE", "/bt/meet/{meet}/registrations/{registration}" },
     };
 

@@ -54,6 +54,22 @@ public class RegistrationService
             .SingleOrDefault();
     }
 
+    public Registration? UpdateDetails(
+        int meetId,
+        int registrationId,
+        Dictionary<string, System.Text.Json.JsonElement>? details)
+    {
+        Registration? registration = GetRegistration(meetId, registrationId);
+        if (registration == null)
+        {
+            return null;
+        }
+
+        registration.Details = details;
+        _context.SaveChanges();
+        return registration;
+    }
+
     public Registration? CreateRegistration(
         int meetId,
         CreateRegistrationDto dto)

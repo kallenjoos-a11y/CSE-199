@@ -62,3 +62,29 @@ export function buildRoutePath({ meetCode, view = 'meet', participantId = null }
 export function isAdminPath(pathname) {
   return /^\/admin(\/|$)/.test(pathname)
 }
+
+// Organizer addresses:
+//   /admin                        My meets
+//   /admin/new                    Create a meet
+//   /admin/meet/FALL/schedule     Set up a meet, one tab per address
+const ADMIN_TABS = ['schedule', 'people', 'entries', 'details']
+
+export function parseAdminRoute(pathname) {
+  const path = pathname.replace(/\/$/, '')
+
+  if (path === '/admin/new') return { page: 'new' }
+
+  const match = path.match(/^\/admin\/meet\/([^/]+)(?:\/([^/]+))?$/)
+  if (match) {
+    const tab = ADMIN_TABS.includes(match[2]) ? match[2] : 'schedule'
+    return { page: 'meet', meetCode: decodeURIComponent(match[1]).toUpperCase(), tab }
+  }
+
+  return { page: 'meets' }
+}
+
+export function buildAdminPath({ page = 'meets', meetCode = null, tab = 'schedule' } = {}) {
+  if (page === 'new') return '/admin/new'
+  if (page === 'meet' && meetCode) return `/admin/meet/${encodeURIComponent(meetCode)}/${tab}`
+  return '/admin'
+}

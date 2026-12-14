@@ -90,6 +90,43 @@ public class RegistrationController : ControllerBase
             registration);
     }
 
+    /// <summary>Changes an entry's details (lane, order). Nothing else about an entry can change.</summary>
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
+    [HttpPut("{registrationId:int}")]
+    public ActionResult<Registration> UpdateRegistrationDetails(
+        int meetId,
+        int registrationId,
+        [FromBody] UpdateRegistrationDto dto)
+    {
+        string? sport = _registrationService.GetMeetSport(meetId);
+        if (sport == null)
+        {
+            return NotFound();
+        }
+
+        (dto.Details, List<string> errors) = SportTemplates.Validate(
+            sport,
+            DetailLevel.Registration,
+            dto.Details);
+
+        if (errors.Count > 0)
+        {
+            foreach (string error in errors)
+            {
+                ModelState.AddModelError(nameof(UpdateRegistrationDto.Details), error);
+            }
+
+            return ValidationProblem(ModelState);
+        }
+
+        Registration? registration = _registrationService.UpdateDetails(
+            meetId,
+            registrationId,
+            dto.Details);
+
+        return registration == null ? NotFound() : Ok(registration);
+    }
+
     [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpDelete("{registrationId:int}")]
     public IActionResult DeleteRegistration(int meetId, int registrationId)

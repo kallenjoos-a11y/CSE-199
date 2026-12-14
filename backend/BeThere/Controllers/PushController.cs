@@ -121,8 +121,10 @@ public class PushController : ControllerBase
 
     private Task<Meet?> FindMeetAsync(string meetCode)
     {
+        // Spectators can only get alerts for published meets.
         string code = meetCode.Trim().ToUpperInvariant();
-        return _context.Meets.SingleOrDefaultAsync(meet => meet.MeetCode == code);
+        return _context.Meets.SingleOrDefaultAsync(meet =>
+            meet.MeetCode == code && meet.IsPublished);
     }
 
     private static bool IsValidEndpoint(string endpoint) =>

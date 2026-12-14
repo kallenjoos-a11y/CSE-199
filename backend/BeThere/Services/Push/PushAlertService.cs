@@ -38,6 +38,8 @@ public class PushAlertService
         List<PushSubscription> subscriptions = await _context.PushSubscriptions
             .Include(subscription => subscription.Meet)
             .Include(subscription => subscription.SentAlerts)
+            // A meet taken back to a draft stops alerting until it is published again.
+            .Where(subscription => subscription.Meet.IsPublished)
             .ToListAsync(cancellationToken);
 
         int sentCount = 0;
