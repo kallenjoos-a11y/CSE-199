@@ -56,6 +56,27 @@ export function parseDelimited(text) {
 }
 
 // ---------------------------------------------------------------------------
+// Choosing a file
+
+const MAX_FILE_BYTES = 5_000_000
+
+// Spreadsheet files are read as text in the browser. Excel's own .xlsx is a
+// zipped format, so it needs saving as CSV first.
+export function checkImportFile(file) {
+  const name = file.name.toLowerCase()
+  if (/\.(xlsx|xls|numbers|ods)$/.test(name)) {
+    return `${file.name} is a spreadsheet file. In Excel, Numbers or Google Sheets, save or download it as CSV, then choose that file.`
+  }
+  if (!/\.(csv|tsv|txt)$/.test(name)) {
+    return `${file.name} isn't a CSV file. Choose a .csv, .tsv or .txt file.`
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    return `${file.name} is too big. Import files can be up to 5 MB.`
+  }
+  return null
+}
+
+// ---------------------------------------------------------------------------
 // Matching headers
 
 const normalize = (text) => String(text ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')

@@ -271,3 +271,34 @@ describe('importing', () => {
     expect(dates[0]).toBe('2027-04-10')
   })
 })
+
+describe('importing a file', () => {
+  it('reads a chosen CSV file straight into the preview', async () => {
+    const user = userEvent.setup()
+    await createSpringMeet(user)
+    await user.click(screen.getByRole('link', { name: 'Import' }))
+    await screen.findByRole('form', { name: 'Paste a spreadsheet' })
+
+    const csv = new File(
+      ['﻿Event,Start,Location,Athlete\n100m Dash,9:00 AM,Main Track,Maya Lopez\n'],
+      'invite.csv',
+      { type: 'text/csv' }
+    )
+    await user.upload(screen.getByLabelText('Choose a CSV file'), csv)
+
+    const preview = await screen.findByRole('region', { name: 'Import preview' })
+    expect(within(preview).getByText(/1 event, 1 person, 1 entry/)).toBeInTheDocument()
+    expect(within(preview).getByLabelText('Event name')).toHaveValue('100m Dash')
+  })
+
+  it('explains that an Excel file needs saving as CSV', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    await createSpringMeet(user)
+    await user.click(screen.getByRole('link', { name: 'Import' }))
+    await screen.findByRole('form', { name: 'Paste a spreadsheet' })
+
+    await user.upload(screen.getByLabelText('Choose a CSV file'), new File(['x'], 'invite.xlsx'))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/save or download it as CSV/)
+  })
+})

@@ -6,6 +6,7 @@ import {
   draftForApi,
   draftFromMeetEvents,
   draftFromSpreadsheet,
+  checkImportFile,
   findDraftProblems,
 } from '../../utils/importDraft'
 import { fieldsAt } from '../../utils/adminForms'
@@ -295,6 +296,7 @@ function ImportTab({ data, reload }) {
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
+  const [dragging, setDragging] = useState(false)
   const headers = useMemo(() => exampleHeaders(meet), [meet])
 
   function showDraft(next, ignoredColumns = []) {
@@ -304,11 +306,33 @@ function ImportTab({ data, reload }) {
     setSaveError('')
   }
 
-  function handleRead(event) {
-    event.preventDefault()
-    const read = draftFromSpreadsheet(text, meet)
+  function readText(sheetText) {
+    const read = draftFromSpreadsheet(sheetText, meet)
     setReadError(read.error ?? '')
     if (read.draft) showDraft(read.draft, read.columns?.ignored ?? [])
+  }
+
+  function handleRead(event) {
+    event.preventDefault()
+    readText(text)
+  }
+
+  // A chosen or dropped file goes through the same reader as pasted text.
+  async function handleFile(file) {
+    if (!file) return
+    setReadError('')
+    const problem = checkImportFile(file)
+    if (problem) {
+      setReadError(problem)
+      return
+    }
+    try {
+      const fileText = (await file.text()).replace(/^\uFEFF/, '')
+      setText(fileText)
+      readText(fileText)
+    } catch {
+      setReadError(`${file.name} could not be read.`)
+    }
   }
 
   async function handleImport() {
@@ -342,7 +366,38 @@ function ImportTab({ data, reload }) {
 
       {draft === null ? (
         <>
-          <form className="admin-card admin-card--plain admin-form" onSubmit={handleRead} aria-label="Paste a spreadsheet">
+          <form
+            className={`admin-card admin-card--plain admin-form import-drop${dragging ? ' is-dragging' : ''}`}
+            onSubmit={handleRead}
+            aria-label="Paste a spreadsheet"
+            onDragOver={(event) => {
+              event.preventDefault()
+              setDragging(true)
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false)
+            }}
+            onDrop={(event) => {
+              event.preventDefault()
+              setDragging(false)
+              handleFile(event.dataTransfer.files?.[0])
+            }}
+          >
+            <div className="import-file">
+              <label className="admin-button admin-button--ghost import-file__button">
+                Choose a CSV file
+                <input
+                  type="file"
+                  accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+                  className="sr-only"
+                  onChange={(event) => {
+                    handleFile(event.target.files?.[0])
+                    event.target.value = ''
+                  }}
+                />
+              </label>
+              <span className="admin-muted">or drop it here, or paste below</span>
+            </div>
             <label className="admin-field admin-field--full">
               <span>Paste from a spreadsheet or CSV file</span>
               <textarea

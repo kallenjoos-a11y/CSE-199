@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  checkImportFile,
   draftForApi,
   draftFromMeetEvents,
   draftFromSpreadsheet,
@@ -154,5 +155,21 @@ describe('draftFromMeetEvents', () => {
       ['Long Jump', '2027-04-11', '10:30', null, null],
     ])
     expect(draft.people).toEqual([])
+  })
+})
+
+describe('checkImportFile', () => {
+  const file = (name, size = 100) => ({ name, size })
+
+  it('takes CSV, TSV and text files', () => {
+    expect(checkImportFile(file('meet.csv'))).toBeNull()
+    expect(checkImportFile(file('Meet.TSV'))).toBeNull()
+    expect(checkImportFile(file('meet.txt'))).toBeNull()
+  })
+
+  it('explains what to do with other files', () => {
+    expect(checkImportFile(file('meet.xlsx'))).toMatch(/save or download it as CSV/)
+    expect(checkImportFile(file('photo.jpg'))).toMatch(/Choose a .csv, .tsv or .txt file/)
+    expect(checkImportFile(file('huge.csv', 6_000_000))).toMatch(/up to 5 MB/)
   })
 })

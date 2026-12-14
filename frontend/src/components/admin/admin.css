@@ -570,3 +570,20 @@
 
 /* Line the button up with the 44px dropdown beside it. */
 .import-copy .admin-button { min-height: 44px; }
+
+.import-drop.is-dragging {
+  outline: 2px dashed var(--color-coral);
+  outline-offset: -6px;
+  background-color: var(--color-coral-soft);
+}
+
+.import-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.admin-form .import-file__button { min-height: 44px; margin-top: 0; cursor: pointer; }
+.import-file__button:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
