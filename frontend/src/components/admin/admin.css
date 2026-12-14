@@ -317,7 +317,7 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
   color: var(--color-text);
   font: inherit;
 }
@@ -567,3 +567,6 @@
 }
 
 .import-notes__problem { color: #a94836; font-weight: 700; }
+
+/* Line the button up with the 44px dropdown beside it. */
+.import-copy .admin-button { min-height: 44px; }

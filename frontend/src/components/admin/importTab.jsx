@@ -265,7 +265,7 @@ function CopyFromMeet({ meet, onDraft }) {
   }
 
   return (
-    <form className="admin-card admin-card--plain admin-form admin-form--row" onSubmit={handleCopy} aria-label="Copy events from another meet">
+    <form className="admin-card admin-card--plain admin-form admin-form--row import-copy" onSubmit={handleCopy} aria-label="Copy events from another meet">
       <label className="admin-field admin-field--wide">
         <span>Copy the events from another meet</span>
         <select value={sourceId} onChange={(event) => setSourceId(event.target.value)} required>
