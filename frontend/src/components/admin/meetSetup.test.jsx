@@ -203,3 +203,71 @@ describe('running the meet', () => {
     expect(within(rowFor(finished, name)).getByText('Cancelled')).toBeInTheDocument()
   })
 })
+
+describe('importing', () => {
+  const sheet = [
+    'Event\tStart\tLocation\tHeat\tAthlete\tTeam\tLane',
+    '100m Dash\t9:00 AM\tMain Track\t1\tMaya Lopez\tAurora TC\t5',
+    '100m Dash\t9:00 AM\tMain Track\t1\tTheo Park\t\t6',
+    'Mile\tlater\tMain Track\t\t\t\t',
+  ].join('\n')
+
+  async function openImport(user) {
+    await createSpringMeet(user)
+    await user.click(screen.getByRole('link', { name: 'Import' }))
+    return screen.findByRole('form', { name: 'Paste a spreadsheet' })
+  }
+
+  it('pastes a sheet, fixes a problem in the preview and imports it', async () => {
+    const user = userEvent.setup()
+    const form = await openImport(user)
+
+    setValue('Paste from a spreadsheet or CSV file', sheet, form)
+    await user.click(within(form).getByRole('button', { name: 'Preview import' }))
+
+    const preview = await screen.findByRole('region', { name: 'Import preview' })
+    expect(within(preview).getByText(/2 events, 2 people, 2 entries/)).toBeInTheDocument()
+    expect(within(preview).getByText('Fix 1 problem marked in red before importing.')).toBeInTheDocument()
+    expect(within(preview).getByRole('button', { name: 'Import' })).toBeDisabled()
+
+    setValue('Start for Mile', '15:00', preview)
+    await user.click(within(preview).getByRole('button', { name: 'Import' }))
+
+    expect(await screen.findByText(/Imported 2 events, 2 people and 2 entries\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Entries' }))
+    expect(await screen.findAllByText('Maya Lopez')).not.toHaveLength(0)
+  })
+
+  it('skips what is already in the meet when the same sheet is imported again', async () => {
+    const user = userEvent.setup()
+    let form = await openImport(user)
+    const fixed = sheet.replace('later', '3:00 PM')
+
+    setValue('Paste from a spreadsheet or CSV file', fixed, form)
+    await user.click(within(form).getByRole('button', { name: 'Preview import' }))
+    await user.click(await screen.findByRole('button', { name: 'Import' }))
+    await screen.findByText(/Imported 2 events/)
+
+    form = screen.getByRole('form', { name: 'Paste a spreadsheet' })
+    setValue('Paste from a spreadsheet or CSV file', fixed, form)
+    await user.click(within(form).getByRole('button', { name: 'Preview import' }))
+    await user.click(await screen.findByRole('button', { name: 'Import' }))
+
+    expect(await screen.findByText(/Imported 0 events, 0 people and 0 entries\. 6 were already in the meet/)).toBeInTheDocument()
+  })
+
+  it('copies another meet\'s events as a starting point', async () => {
+    const user = userEvent.setup()
+    await openImport(user)
+
+    const copyForm = await screen.findByRole('form', { name: 'Copy events from another meet' })
+    const source = within(copyForm).getAllByRole('option').find((option) => option.textContent.includes('(FALL)'))
+    await user.selectOptions(within(copyForm).getByRole('combobox'), source.value)
+    await user.click(within(copyForm).getByRole('button', { name: 'Preview copy' }))
+
+    const preview = await screen.findByRole('region', { name: 'Import preview' })
+    expect(within(preview).getByText(/events, 0 people, 0 entries/)).toBeInTheDocument()
+    const dates = within(preview).getAllByLabelText(/^Date for /).map((input) => input.value)
+    expect(dates[0]).toBe('2027-04-10')
+  })
+})

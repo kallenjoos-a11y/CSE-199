@@ -23,7 +23,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-042`.
+- `tasks/` — concise task records, currently through `T-043`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 - `docs/preview-deployments.md`, `frontend/vercel.json`, and `frontend/src/demo/` — Vercel preview links on every PR, running the frontend on built-in demo data (`npm run build:demo`).
 
@@ -37,6 +37,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - Organizer accounts (T-040): ASP.NET Core Identity with an HttpOnly cookie (`bethere.organizer`). Every POST/PUT/DELETE on meets, events, participants and registrations requires a signed-in organizer of that meet (`Auth/MeetOrganizerRequirement.cs`, `MeetOrganizers` table). Spectator reads and push subscriptions stay anonymous. No public sign-up: accounts come from `dotnet BeThere.dll --add-organizer EMAIL`, and Development seeds `demo@bethere.test` / `bethere-demo`.
 - Meet setup (T-041): new meets are drafts (`Meet.IsPublished`, existing meets published). `HideDraftMeetsFilter` answers 404 to every GET under `/bt/meet/{meetId}` and to code lookups for a draft unless the caller organizes it; push subscriptions need a published meet. `PUT /bt/meet/{id}/published`, `PUT /bt/meet/{id}/registrations/{id}` (details only) and `GET /bt/sports` were added. Admin screens live in `frontend/src/components/admin/`; organizer addresses are `/admin`, `/admin/new` and `/admin/meet/CODE/{schedule|people|entries|details}` (`parseAdminRoute`). Times are typed on the meet's clock and converted in `utils/zonedTime.js`. Previews keep organizer edits for the browser tab (`demo/demoAdmin.js`).
 - Meet day (T-042): `Event.Status`, `DelayMinutes`, `StatusUpdatedAt`; `PUT /bt/meet/{id}/events/{id}/status` (optionally shifting later events) runs the push pass for that meet straight away. The admin "Meet day" tab is `/admin/meet/CODE/live`. The spectator app re-reads events every 30 seconds and on returning to the tab. Backend tests can set the API clock with `Factory.Clock.SetNow`.
+- Import (T-043): every way of filling a meet produces a meet import draft (`docs/meet-import-draft.schema.json`, `Dtos/MeetImportDraft.cs`): spreadsheet paste and copying another meet in `frontend/src/utils/importDraft.js`, and later the Phase 5 AI agent. `POST /bt/meet/{id}/import` (`MeetImportService`) saves it all or nothing and reuses matching rows. The admin Import tab is `/admin/meet/CODE/import`. Keep the schema, the C# DTO and the demo handler in step.
 
 ## Implemented backend behavior
 

@@ -33,6 +33,7 @@ builder.Services.AddScoped<MeetService>();
 builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<ParticipantService>();
 builder.Services.AddScoped<RegistrationService>();
+builder.Services.AddScoped<BeThere.Services.Import.MeetImportService>();
 
 builder.Services.AddSingleton<MeetCodeGenerator>();
 
