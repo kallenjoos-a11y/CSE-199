@@ -1,0 +1,107 @@
+/* Search box, team menu, and day/session chips above a schedule. */
+.schedule-filters {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-5);
+}
+
+.schedule-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.schedule-filters__search {
+  flex: 1 1 260px;
+}
+
+.schedule-filters__team {
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+
+@media (max-width: 520px) {
+  .schedule-filters__team {
+    max-width: none;
+  }
+}
+
+.schedule-filters input,
+.schedule-filters select {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.schedule-filters input:focus-visible,
+.schedule-filters select:focus-visible,
+.schedule-filters__chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* One row of chips; on narrow screens it scrolls sideways instead of wrapping. */
+.schedule-filters__chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.schedule-filters__chips::-webkit-scrollbar {
+  display: none;
+}
+
+.schedule-filters__chip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.schedule-filters__chip:hover {
+  border-color: var(--color-navy);
+}
+
+.schedule-filters__chip[aria-pressed='true'] {
+  border-color: var(--color-navy);
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.schedule-filters__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.schedule-filters__summary button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-navy);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.schedule-filters__empty {
+  margin-bottom: var(--space-4);
+  color: var(--color-muted);
+}

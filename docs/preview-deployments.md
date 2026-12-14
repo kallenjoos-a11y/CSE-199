@@ -8,6 +8,7 @@ Every pull request gets its own clickable BeThere link, hosted free on Vercel, s
 - Previews have no .NET backend. The frontend is built with `npm run build:demo`, which sets `VITE_DEMO_MODE=true` (from `frontend/.env.demo`). In that mode `frontend/src/demo/demoApi.js` answers the app's `/bt/...` API calls from built-in demo data instead of the network.
 - Demo meet codes:
   - `FALL` — Front Range Fall Classic, the same meet the backend's development seeder creates.
+  - `DNCE` — Winter Showcase Dance Competition, the dance meet from the same seeder.
   - `LIVE` — a small meet scheduled around the moment you open it, so "Live now" and "Starts in N min" alerts always have something to show.
 - Normal builds (`npm run build`, the home laptop, a future real launch) never include the demo code or data.
 - Settings live in `frontend/vercel.json`: build command, output folder, and a rewrite that sends every address to `index.html` so links such as `/meet/FALL/schedule` load directly.

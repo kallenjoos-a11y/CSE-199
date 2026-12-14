@@ -1,6 +1,6 @@
 # Event Software — Project Context
 
-**Last Updated:** December 8, 2026 (through `T-037`)
+**Last Updated:** December 9, 2026 (through `T-039`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
@@ -107,7 +107,7 @@ Before designing the admin (organizer) and participant sides, the spectator side
 7. **Alert settings.** Choose how early alerts come, or mute a meet.
 8. **Venue info.** Map, parking, and session start times.
 9. **Offline mode.** Keep the schedule cached for gyms and pools with bad signal.
-10. **Search and filters.** Find athletes by team and filter the day by session.
+10. **Search and filters.** Find athletes by team and filter the day by session. **Implemented December 9, 2026 (`T-039`).** Sessions are Morning, Afternoon and Evening from each event's start time on the meet's clock (user's choice, December 9, 2026); a stored per-event session can come with the admin page.
 
 Web push (building on `T-033`'s service worker) is also **in progress**.
 

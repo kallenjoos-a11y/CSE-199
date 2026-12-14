@@ -21,7 +21,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-037`.
+- `tasks/` — concise task records, currently through `T-039`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 - `docs/preview-deployments.md`, `frontend/vercel.json`, and `frontend/src/demo/` — Vercel preview links on every PR, running the frontend on built-in demo data (`npm run build:demo`).
 
@@ -70,7 +70,8 @@ The frontend currently:
 - Gives shared URL participant IDs precedence for that visit without overwriting saved local follow choices.
 - Shows a responsive BeThere header, meet-information banner (compact on phones), desktop navigation, and mobile hamburger panel.
 - Shows a dashboard with My People and a personalized upcoming schedule.
-- Provides an expandable participant picker with search and direct Follow/Following controls.
+- Provides an expandable participant picker with search, team chips, and direct Follow/Following controls.
+- Filters Full Schedule and My Schedule (T-039) with a search over events, athletes and teams, a team menu, and day and session chips (Morning/Afternoon/Evening from start times on the meet's clock). Logic lives in `frontend/src/utils/scheduleFilters.js`.
 - Shows a reusable full schedule with time-first event cards.
 - Opens individual participant schedules with a back-link breadcrumb (instead of the full meet banner), an athlete hero tinted in the participant's avatar color, name, team, schedule cards, and a three-dot actions menu.
 - Uses deterministic mock initials/color avatars through `frontend/src/components/avatar.jsx`; real photo avatars and cross-meet identity are future work.
