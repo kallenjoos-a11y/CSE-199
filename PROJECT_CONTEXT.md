@@ -1,23 +1,13 @@
 # Event Software — Project Context
 
-**Last Updated:** December 14, 2026 (through `T-039`)
+**Last Updated:** December 14, 2026 (through `T-040`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
 
-**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in phases. Plan: [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F).
+**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in five phases; see "Approved admin page plan" below. Phase 1 (organizer accounts and locked edits, `T-040`) is implemented.
 
-1. **Organizer accounts and locked edits** (`T-039`, implemented): ASP.NET Core Identity accounts, invite-only, a `MeetOrganizer` link between accounts and meets, every change endpoint limited to that meet's organizers, and a sign-in + My meets page at `/admin`.
-2. **Create a meet and build its schedule:** create meet, edit details, events, people and entries (lanes), a Publish switch.
-3. **Run the meet:** event status (live, done, cancelled) and delays, alerts that fire when the organizer marks an event live or delayed, and an app that refreshes the schedule while open. End of the MVP.
-4. **CSV paste:** paste a schedule and entry list, check it in a preview table, then save.
-5. **AI agent from paper:** photograph or upload a paper schedule; Claude's vision API drafts the meet into the same review table; nothing is saved until the organizer confirms.
-
-Every admin phase works in the Vercel previews on demo data (demo organizer `demo@bethere.test` / `bethere-demo`).
-
-**Current milestone — Approved December 4, 2026:** Polish the spectator viewer from the December 4 design review: consistent schedule cards, a distinct individual schedule header, browser history that keeps the spectator's place, and a compact phone banner. The full spectator slice is implemented against persisted Meet, Event, Participant, and Registration data.
-
-**Next action:** Phase 1 (organizer accounts with ASP.NET Core Identity and locked write endpoints) is being built. Every admin phase must also work in the Vercel PR previews against demo data.
+**Next action:** After `T-040` merges, create your organizer account on the laptop (`docs/self-hosting.md` Part 9), then start Phase 2 (create a meet and build its schedule). Every admin phase must also work in the Vercel PR previews against demo data.
 
 **Deferred:** Results, helper accounts, invite and password-reset email, change history, organizer branding, and PostgreSQL. CSV paste (Phase 4) and the AI agent that builds a meet from paper (Phase 5) come after the MVP, in that order.
 
@@ -29,6 +19,7 @@ Every admin phase works in the Vercel previews on demo data (demo organizer `dem
 - `T-037`: Web push alerts on phones.
 - `T-038`: Sport-specific heat and lane details (`Meet.Sport`, `Details` JSON on Event and Registration, templates in `SportTemplates.cs`).
 - `T-039`: Athlete search, Morning / Afternoon / Evening schedule filters, and phone layout fixes.
+- `T-040`: Organizer accounts (ASP.NET Core Identity, invite-only), every change endpoint limited to the meet's organizers, `/admin` sign-in and My meets, and "Back to organizer view" in the meet menu for signed-in organizers.
 
 **Earlier — completed December 4, 2026:**
 
@@ -40,20 +31,20 @@ Every admin phase works in the Vercel previews on demo data (demo organizer `dem
 - `T-029`: Every screen inside a meet has its own address (`/meet/CODE`, `/meet/CODE/my-schedule`, `/meet/CODE/schedule`, `/meet/CODE/people/ID`), so browser Back, Forward, and reload keep the spectator's place. Share links are unchanged.
 - `T-030`: On phones the meet banner collapses to the meet name, one "date · venue" line, and a meet-code chip (about 86px tall instead of about 340px). Desktop is unchanged.
 
-**Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, stores followed participant IDs under a meet-specific localStorage key, restores the meet through the API, and loads shared URLs such as `/meet/FALL?participants=3,4`. The current screen comes from the address bar through a small hand-written router (`frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js`). The viewer supports participant search/following, personalized and individual schedules, read-only share links, stable initials avatars, a responsive dashboard, shared navigation, a colored global header, a meet-information banner (compact on phones), a breadcrumb and athlete hero on individual schedules, and a hamburger side panel. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Automated tests cover the API and the main spectator flows. Authentication, organizer accounts, photo avatars, cross-meet person identity, and imported schedules are not yet implemented.
+**Current implementation:** React + JavaScript + Vite + plain CSS frontend; ASP.NET Core/.NET 10 + EF Core backend; SQLite local persistence. `frontend/src/api/meetApi.js` retrieves a meet by code plus its events, participants, and registrations. `frontend/src/App.jsx` stores the joined code under `event-software.active-meet`, stores followed participant IDs under a meet-specific localStorage key, restores the meet through the API, and loads shared URLs such as `/meet/FALL?participants=3,4`. The current screen comes from the address bar through a small hand-written router (`frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js`). The viewer supports participant search/following, personalized and individual schedules, read-only share links, stable initials avatars, a responsive dashboard, shared navigation, a colored global header, a meet-information banner (compact on phones), a breadcrumb and athlete hero on individual schedules, and a hamburger side panel. The backend has Meet, Event, Participant, and Registration models, migrations, Meet/Event/Participant/Registration endpoints, server-side meet-code generation, and Development seed data. Automated tests cover the API and the main spectator flows. Organizers sign in at `/admin` (`T-040`); every change to a meet requires one of its organizers. Meet setup and meet-day screens, photo avatars, cross-meet person identity, and imported schedules are not yet implemented.
 
 ### Approved admin page plan
 
-**Status: Approved December 14, 2026; Phase 1 in progress.** Full plan: [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F).
+**Status: Approved December 14, 2026; Phase 1 implemented (`T-040`).** Full plan: [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F).
 
 Goal: give organizers one place to create a meet, build or import its schedule, and run it on meet day (mark events live, delayed, or done), so spectator alerts fire from real data instead of only from the clock. Spectators stay anonymous; only organizers sign in.
 
-- **Organizer sign-in:** accounts with ASP.NET Core Identity and a sign-in cookie, invite-only at first (no public sign-up, no email). The first account is created from configuration on the laptop; the Development seeder adds a demo organizer who owns the seeded meets. Chosen over a secret admin link per meet and Sign in with Google. It holds up as the product grows: email confirmation and reset, two-step sign-in, Google or Microsoft login buttons, PostgreSQL and multiple servers are all added on top of the same accounts. Only enterprise SSO might later move sign-in to a hosted service, and the authorization checks would stay the same.
+- **Organizer sign-in:** accounts with ASP.NET Core Identity and a sign-in cookie, invite-only at first (no public sign-up, no email). Accounts are created on the server with `dotnet BeThere.dll --add-organizer EMAIL` (password typed at a hidden prompt); the Development seeder adds a demo organizer who owns the seeded meets. Chosen over a secret admin link per meet and Sign in with Google. It holds up as the product grows: email confirmation and reset, two-step sign-in, Google or Microsoft login buttons, PostgreSQL and multiple servers are all added on top of the same accounts. Only enterprise SSO might later move sign-in to a hosted service, and the authorization checks would stay the same.
 - **Authorization:** a new `MeetOrganizer` table (`UserId`, `MeetId`, `Role`: `owner` now, `helper` later). Every POST/PUT/DELETE under `/bt/meet/{meetId}/...` requires an organizer of that meet. Read endpoints by meet code stay public; `GET /bt/meet` becomes "my meets". Push subscribe/unsubscribe stays anonymous.
 - **Data model:** `Event` gains `Status` (`scheduled`, `live`, `done`, `cancelled`), `DelayMinutes`, and `StatusUpdatedAt`; the planned `StartTime` is kept and the expected start is `StartTime + DelayMinutes`. `Meet` gains `IsPublished` (true for existing meets, false for new ones). Registrations get a `PUT` that changes only `Details` (lane, order). All migrations only add columns or tables with safe defaults.
 - **Alerts:** an organizer-set status wins; otherwise the clock decides using the expected start. Marking an event live pushes right away, and a new "running N min late" alert is deduped per delay amount. `PushAlertRules.cs` and `utils/eventAlerts.js` change together, with tests on both sides. The open app re-fetches events every 30 seconds and when the tab comes back into view.
 - **Screens** (inside the existing React app and hand-written router): `/admin` (sign in, My meets), `/admin/new` (create meet), `/admin/meet/CODE` (Details, Schedule, People, Entries, Publish switch), and `/admin/meet/CODE/live` (one-handed meet-day controls: Live, +5 min, +15 min, Done, push all later events back). Forms build themselves from the meet's `detailFields`.
-- **Previews:** every admin phase works in the Vercel PR previews against demo data, with a demo organizer already signed in, so admin work is reviewed the same way as spectator work.
+- **Previews:** every admin phase works in the Vercel PR previews against demo data, signing in as the demo organizer (`demo@bethere.test` / `bethere-demo`), so admin work is reviewed the same way as spectator work.
 
 Phases:
 
@@ -155,7 +146,7 @@ Web push (building on `T-033`'s service worker) is also **in progress**.
 
 **Delays and results wait for the admin page.** Someone has to say an event is running behind or enter a result, so both are built after an admin page exists that can record them and notify spectators.
 
-**Accounts (updated December 14, 2026).** Organizer accounts use ASP.NET Core Identity (`T-039`). Accounts will be required for admins when the admin side is built. Spectators stay anonymous, with follows saved on the device; the shared follow-list link covers moving follows between devices. An optional spectator sign-in (for example, a magic link by email) for people who want sync is worth considering later, not now. Reasons: parents at a meet need the schedule in seconds, not a sign-up form; login, password resets, email, and security are real work; and storing personal data brings privacy obligations.
+**Accounts (updated December 14, 2026).** Organizer accounts use ASP.NET Core Identity (`T-040`). Accounts will be required for admins when the admin side is built. Spectators stay anonymous, with follows saved on the device; the shared follow-list link covers moving follows between devices. An optional spectator sign-in (for example, a magic link by email) for people who want sync is worth considering later, not now. Reasons: parents at a meet need the schedule in seconds, not a sign-up form; login, password resets, email, and security are real work; and storing personal data brings privacy obligations.
 
 #### Sport-specific event details (heat, lane, and others)
 
@@ -493,7 +484,7 @@ The remaining JavaScript mock data is retained for reference; the active viewer 
 
 These ideas were discussed in the conversation but are intentionally outside the completed viewer slice:
 
-- Authentication, organizer accounts, an admin interface, and a registration details `PUT`. Write routes are still unprotected; all of this is now planned in the approved admin page plan (December 14, 2026).
+- Admin screens beyond sign-in and My meets, and a registration details `PUT` (admin Phases 2 and 3). Organizer accounts and protected write routes are implemented (`T-040`).
 - Recognizing the same person across separate meets. This was identified as a future idea and deliberately deprioritized.
 - Sharing links, group sharing, organizer branding, and themes.
 - Image/PDF schedule import with AI extraction (admin Phase 5) and CSV paste (admin Phase 4). Webpage import is not planned.
@@ -557,7 +548,7 @@ Scope principles:
 
 See [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F) and "Approved admin page plan" under Start Here Next Time. Each phase is one or two PRs with its own task record, tests, and a Vercel preview that works on demo data.
 
-- [ ] **Phase 1. Organizer accounts and locked writes** (in progress).
+- [x] **Phase 1. Organizer accounts and locked writes** (`T-040`).
 - [ ] **Phase 2. Create a meet and build its schedule.**
 - [ ] **Phase 3. Run the meet: live, delayed, done.** End of the MVP.
 - [ ] **Phase 4. CSV paste** and copy a meet as a template.
@@ -682,7 +673,7 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Decided — December 8, 2026 | Store sport-specific details as optional fields chosen by a per-sport template in code: `Meet.Sport`, plus a `Details` JSON column on Event (heat, rotation) and Registration (lane, order). Show only fields with values. | One data model and no new tables for every sport; dance never shows an empty Lane; the admin page reuses the template. Typed columns and template tables were considered and rejected for now. |
 | Decided — December 14, 2026 | Build the admin page next, as Phases 1 to 3 for the MVP, then CSV paste (Phase 4), then an AI agent that builds a meet from a photo or PDF (Phase 5). | Live delays, statuses, and results need someone to enter them; CSV paste comes first so the AI agent can reuse its review step. |
 | Decided — December 14, 2026 | Organizer sign-in uses ASP.NET Core Identity accounts with a cookie, invite-only at first, with a `MeetOrganizer` table guarding every write endpoint. | Matches the decision that admins need accounts, is built into .NET, and grows into email, two-step sign-in, social login, and PostgreSQL without a rewrite. A per-meet secret link and Google-only sign-in were rejected. |
-| Decided — December 14, 2026 | Admin screens must work in the Vercel PR previews against demo data, with a demo organizer signed in. | Admin work gets reviewed the same way as spectator work. |
+| Decided — December 14, 2026 | Admin screens must work in the Vercel PR previews against demo data, signing in as the demo organizer. | Admin work gets reviewed the same way as spectator work. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 
