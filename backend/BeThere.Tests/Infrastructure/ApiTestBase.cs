@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using BeThere.Auth;
 using MeetM.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BeThere.Tests.Infrastructure;
 
@@ -10,8 +12,16 @@ namespace BeThere.Tests.Infrastructure;
 /// </summary>
 public abstract class ApiTestBase : IDisposable
 {
+    public const string OrganizerEmail = "organizer@test.example";
+    public const string OrganizerPassword = "correct-horse-battery";
+
     protected BeThereApiFactory Factory { get; }
+
+    /// <summary>Signed in as the organizer who creates (and so owns) the test meets.</summary>
     protected HttpClient Client { get; }
+
+    /// <summary>Nobody signed in, like a spectator's browser.</summary>
+    protected HttpClient AnonymousClient { get; }
 
     protected ApiTestBase()
         : this(new BeThereApiFactory())
@@ -21,7 +31,42 @@ public abstract class ApiTestBase : IDisposable
     protected ApiTestBase(BeThereApiFactory factory)
     {
         Factory = factory;
-        Client = factory.CreateClient();
+        Client = CreateOrganizerClientAsync(OrganizerEmail).GetAwaiter().GetResult();
+        AnonymousClient = factory.CreateClient();
+    }
+
+    /// <summary>Creates an organizer account and returns a client signed in as them.</summary>
+    protected Task<HttpClient> CreateOrganizerClientAsync(
+        string email,
+        string password = OrganizerPassword) =>
+        CreateOrganizerClientAsync(Factory, email, password);
+
+    public static async Task<HttpClient> CreateOrganizerClientAsync(
+        BeThereApiFactory factory,
+        string email,
+        string password = OrganizerPassword)
+    {
+        await CreateOrganizerAsync(factory, email, password);
+
+        HttpClient client = factory.CreateClient();
+        HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/bt/auth/sign-in",
+            new { email, password });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return client;
+    }
+
+    public static async Task CreateOrganizerAsync(
+        BeThereApiFactory factory,
+        string email,
+        string password = OrganizerPassword)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var (user, errors) = await scope.ServiceProvider
+            .GetRequiredService<OrganizerAccounts>()
+            .CreateOrResetAsync(email, password);
+        Assert.True(user != null, string.Join(" ", errors));
     }
 
     protected static object ValidMeet(string name = "Test Meet") => new
@@ -71,6 +116,7 @@ public abstract class ApiTestBase : IDisposable
     public void Dispose()
     {
         Client.Dispose();
+        AnonymousClient.Dispose();
         Factory.Dispose();
         GC.SuppressFinalize(this);
     }

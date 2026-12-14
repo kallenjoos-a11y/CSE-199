@@ -56,3 +56,9 @@ export function buildRoutePath({ meetCode, view = 'meet', participantId = null }
 
   return base + (VIEW_PATHS[view] ?? '')
 }
+
+// Organizer pages live under /admin and are a separate small app; see
+// components/admin/adminApp.jsx. Spectator addresses never start with /admin.
+export function isAdminPath(pathname) {
+  return /^\/admin(\/|$)/.test(pathname)
+}

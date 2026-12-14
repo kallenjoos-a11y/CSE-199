@@ -17,7 +17,9 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `backend/BeThere/DTOs/` — API request/response types.
 - `backend/BeThere/Controllers/` — API endpoints.
 - `backend/BeThere/Migrations/` — EF Core migrations.
-- `frontend/src/api/meetApi.js` — frontend API calls.
+- `frontend/src/api/meetApi.js` — frontend API calls; `frontend/src/api/adminApi.js` — organizer sign-in and My meets.
+- `frontend/src/components/admin/` — the organizer pages at `/admin` (a separate small app chosen in `main.jsx`).
+- `backend/BeThere/Auth/` — organizer accounts, the meet-organizer authorization check, and the `--add-organizer` command.
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
@@ -32,7 +34,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - Development database: SQLite at `backend/BeThere/bethere.db`.
 - API boundary: the frontend communicates with the .NET API; it must never connect directly to SQLite or a future PostgreSQL database.
 - Future hosting direction: PostgreSQL is the approved likely production provider, but changing providers or deployment configuration requires explicit user approval.
-- Authentication is intentionally deferred. Current participant and registration endpoints are development-only and not protected.
+- Organizer accounts (T-039): ASP.NET Core Identity with an HttpOnly cookie (`bethere.organizer`). Every POST/PUT/DELETE on meets, events, participants and registrations requires a signed-in organizer of that meet (`Auth/MeetOrganizerRequirement.cs`, `MeetOrganizers` table). Spectator reads and push subscriptions stay anonymous. No public sign-up: accounts come from `dotnet BeThere.dll --add-organizer EMAIL`, and Development seeds `demo@bethere.test` / `bethere-demo`.
 
 ## Implemented backend behavior
 
@@ -99,8 +101,8 @@ Important frontend files include:
 
 - The user-facing product term is “event”; legacy code and routes may still use “meet”.
 - The current MVP is spectator-first.
-- No sign-in or authentication flow should be added silently.
-- Do not add organizer tools, participant identity across separate meets, AI/PDF/image schedule import, live updates, results, notifications, or athlete mode without an explicit scope decision.
+- Spectators never sign in. Organizer sign-in exists (approved December 14, 2026); do not add other sign-in flows silently.
+- The organizer side follows the phased admin plan in `PROJECT_CONTEXT.md` (Start Here Next Time). Do not add participant identity across separate meets, AI/PDF/image schedule import, live updates, results, notifications, or athlete mode without an explicit scope decision.
 - Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
 - Keep participant management and single-person sharing in the three-dot menu. Sharing everyone at once is the "Share all" button in the My People heading (approved December 8, 2026), not a separate dashboard-wide button.
 - The individual schedule profile card should not repeat the meet name; the breadcrumb already provides that context.

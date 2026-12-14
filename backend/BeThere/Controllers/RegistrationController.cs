@@ -1,3 +1,5 @@
+using BeThere.Auth;
+using Microsoft.AspNetCore.Authorization;
 using BeThere.Dtos;
 using BeThere.Sports;
 using MeetM.Models;
@@ -38,6 +40,7 @@ public class RegistrationController : ControllerBase
         return registration == null ? NotFound() : Ok(registration);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpPost]
     public ActionResult<Registration> CreateRegistration(
         int meetId,
@@ -87,6 +90,7 @@ public class RegistrationController : ControllerBase
             registration);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpDelete("{registrationId:int}")]
     public IActionResult DeleteRegistration(int meetId, int registrationId)
     {

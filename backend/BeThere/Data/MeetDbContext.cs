@@ -1,10 +1,16 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MeetM.Models;
 using BeThere.Sports;
 
 namespace MeetDb.Data;
 
-public class MeetDbContext : DbContext
+/// <summary>
+/// The app's database. It inherits Identity's tables (organizer accounts,
+/// hashed passwords, lockouts) from IdentityDbContext; spectators have no rows here.
+/// </summary>
+public class MeetDbContext : IdentityDbContext<IdentityUser>
 {
     public DbSet<Meet> Meets { get; set; }
     public DbSet<Event> Events { get; set; }
@@ -12,6 +18,7 @@ public class MeetDbContext : DbContext
     public DbSet<Registration> Registrations { get; set; }
     public DbSet<PushSubscription> PushSubscriptions { get; set; }
     public DbSet<SentPushAlert> SentPushAlerts { get; set; }
+    public DbSet<MeetOrganizer> MeetOrganizers { get; set; }
 
     public MeetDbContext(DbContextOptions<MeetDbContext> options) : base(options)
     {
@@ -144,6 +151,29 @@ public class MeetDbContext : DbContext
             sentAlertEntity.HasOne(sentAlert => sentAlert.Event)
                 .WithMany()
                 .HasForeignKey(sentAlert => sentAlert.EventId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<MeetOrganizer>(organizerEntity =>
+        {
+            organizerEntity.Property(organizer => organizer.Role)
+                .HasMaxLength(20)
+                .IsRequired();
+
+            // Each person is linked to a meet at most once.
+            organizerEntity.HasIndex(organizer => new
+            {
+                organizer.MeetId,
+                organizer.UserId
+            }).IsUnique();
+
+            organizerEntity.HasOne(organizer => organizer.Meet)
+                .WithMany()
+                .HasForeignKey(organizer => organizer.MeetId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            organizerEntity.HasOne(organizer => organizer.User)
+                .WithMany()
+                .HasForeignKey(organizer => organizer.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

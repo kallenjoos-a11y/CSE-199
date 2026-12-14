@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using BeThere.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MeetM.Models;
 using MeetS.Services;
@@ -11,15 +14,20 @@ namespace BeThere.Controllers;
 public class BeThereController : ControllerBase
 {
     private readonly MeetService _meetService;
-    public BeThereController(MeetService meetService)
+    private readonly OrganizerAccounts _organizerAccounts;
+
+    public BeThereController(MeetService meetService, OrganizerAccounts organizerAccounts)
     {
         _meetService = meetService;
+        _organizerAccounts = organizerAccounts;
     }
 
+    /// <summary>The meets the signed-in organizer runs, soonest first.</summary>
+    [Authorize]
     [HttpGet]
-    public List<Meet> GetMeets()
+    public List<Meet> GetMyMeets()
     {
-        return _meetService.GetMeets();
+        return _meetService.GetMeetsForOrganizer(CurrentUserId());
     }
 
     [HttpGet("{meetId}")]
@@ -47,6 +55,8 @@ public class BeThereController : ControllerBase
         return Ok(meet);
     }
 
+    /// <summary>Any signed-in organizer can create a meet and becomes its owner.</summary>
+    [Authorize]
     [HttpPost]
     public ActionResult<Meet> CreateMeet([FromBody] CreateMeetDto dto)
     {
@@ -61,6 +71,8 @@ public class BeThereController : ControllerBase
     };
 
     var createdMeet = _meetService.CreateMeet(meet);
+    _organizerAccounts.AddOwner(createdMeet.Id, CurrentUserId());
+    _meetService.SaveChanges();
 
     return CreatedAtAction(
         nameof(GetMeetById),
@@ -68,6 +80,7 @@ public class BeThereController : ControllerBase
         createdMeet);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpPut("{meetId}")]
     public ActionResult<Meet> UpdateMeet(int meetId, [FromBody] UpdateMeetDto dto)
     {
@@ -107,6 +120,7 @@ public class BeThereController : ControllerBase
         return Ok(updatedMeet);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpDelete("{meetId}")]
     public IActionResult DeleteMeet(int meetId)
     {
@@ -118,4 +132,7 @@ public class BeThereController : ControllerBase
         
         return NoContent();
     }
+
+    private string CurrentUserId() =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 }

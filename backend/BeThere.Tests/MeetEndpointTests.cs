@@ -210,7 +210,8 @@ public class MeetCodeCollisionTests
     {
         ScriptedCodeGenerator generator = new("AAAA", "AAAA", "AAAA", "BBBB");
         using BeThereApiFactory factory = new() { CodeGenerator = generator };
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = await ApiTestBase.CreateOrganizerClientAsync(
+            factory, ApiTestBase.OrganizerEmail);
         object meet = new
         {
             name = "Meet",

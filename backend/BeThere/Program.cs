@@ -1,7 +1,10 @@
+using BeThere.Auth;
 using BeThere.Services.Push;
 using MeetCG.Services;
 using MeetDb.Data;
 using MeetS.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 // `dotnet BeThere.dll --generate-vapid-keys` prints a fresh pair of web push
@@ -32,6 +35,64 @@ builder.Services.AddScoped<RegistrationService>();
 
 builder.Services.AddSingleton<MeetCodeGenerator>();
 
+// Organizer accounts (ASP.NET Core Identity). Organizers sign in with an email
+// and password and get an HttpOnly cookie; spectators never sign in. There is
+// no public sign-up: accounts are created with --add-organizer (see below).
+builder.Services
+    .AddIdentityCore<IdentityUser>(options =>
+    {
+        // Length matters more than symbol rules, so ask for 10+ characters
+        // and nothing else.
+        options.Password.RequiredLength = 10;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+
+        options.User.RequireUniqueEmail = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    })
+    .AddSignInManager()
+    .AddDefaultTokenProviders()
+    .AddEntityFrameworkStores<MeetDbContext>();
+
+builder.Services
+    .AddAuthentication(IdentityConstants.ApplicationScheme)
+    .AddIdentityCookies();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "bethere.organizer";
+    options.Cookie.HttpOnly = true;
+    // Lax: the browser never sends the cookie on another site's POST, which
+    // (with the API only accepting JSON) protects against cross-site forgery.
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
+
+    // This is an API: answer 401/403 instead of redirecting to a login page.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(MeetOrganizerRequirement.PolicyName, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new MeetOrganizerRequirement()));
+});
+builder.Services.AddScoped<IAuthorizationHandler, MeetOrganizerHandler>();
+builder.Services.AddScoped<OrganizerAccounts>();
+
 // Web push: phones get "starting soon" / "live now" alerts even when BeThere
 // is closed. Keys come from configuration (environment variables on the
 // laptop); without them the scheduler stays idle.
@@ -43,6 +104,21 @@ builder.Services.AddScoped<PushAlertService>();
 builder.Services.AddHostedService<PushAlertScheduler>();
 
 var app = builder.Build();
+
+// `dotnet BeThere.dll --add-organizer you@example.com` creates an organizer
+// account (or resets its password), asks for the password, makes that person
+// the owner of every meet that has no organizer yet, then exits.
+int addOrganizerIndex = Array.IndexOf(args, "--add-organizer");
+if (addOrganizerIndex >= 0)
+{
+    Environment.ExitCode = await OrganizerCommand.RunAsync(
+        app.Services,
+        args.ElementAtOrDefault(addOrganizerIndex + 1));
+    return;
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
@@ -74,6 +150,14 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("SeedDem
     // clone (or an outdated bethere.db) works before the seeder runs.
     context.Database.Migrate();
     DevelopmentDataSeeder.Seed(context);
+
+    // A demo organizer only on a developer's own machine, never on the
+    // laptop server: its password is in the source code.
+    if (app.Environment.IsDevelopment())
+    {
+        await DevelopmentDataSeeder.SeedDemoOrganizerAsync(
+            scope.ServiceProvider.GetRequiredService<OrganizerAccounts>());
+    }
 }
 
 app.Run();
