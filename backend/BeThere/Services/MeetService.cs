@@ -15,9 +15,19 @@ public class MeetService
         _codeGenerator = codeGenerator;
     }
 
-    public List<Meet> GetMeets()
+    public List<Meet> GetMeetsForOrganizer(string userId)
     {
-        return _context.Meets.ToList();
+        return _context.Meets
+            .Where(meet => _context.MeetOrganizers.Any(organizer =>
+                organizer.MeetId == meet.Id && organizer.UserId == userId))
+            .OrderBy(meet => meet.StartDate)
+            .ThenBy(meet => meet.Name)
+            .ToList();
+    }
+
+    public void SaveChanges()
+    {
+        _context.SaveChanges();
     }
 
     public Meet? GetMeetById(int meetId)

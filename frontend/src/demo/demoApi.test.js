@@ -61,3 +61,51 @@ describe('demo API', () => {
     expect(realFetch).toHaveBeenCalledWith('/sw.js', undefined)
   })
 })
+
+describe('demo organizer sign-in', () => {
+  function memoryStorage() {
+    const values = new Map()
+    return {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: (key) => values.delete(key),
+    }
+  }
+
+  function post(demoFetch, path, body) {
+    return demoFetch(path, { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  it('signs in with the demo account and lists the demo meets', async () => {
+    const demoFetch = createDemoFetch(vi.fn(), new Date('2026-12-08T15:00:00Z'), memoryStorage())
+
+    expect((await demoFetch('/bt/auth/me')).status).toBe(401)
+    expect((await demoFetch('/bt/meet')).status).toBe(401)
+
+    const signIn = await post(demoFetch, '/bt/auth/sign-in', {
+      email: ' Demo@BeThere.test ',
+      password: 'bethere-demo',
+    })
+    expect(signIn.status).toBe(200)
+
+    const meets = await (await demoFetch('/bt/meet')).json()
+    expect(meets.map((meet) => meet.meetCode)).toEqual(['FALL', 'LIVE'])
+  })
+
+  it('refuses a wrong password and forgets the organizer after sign-out', async () => {
+    const demoFetch = createDemoFetch(vi.fn(), new Date(), memoryStorage())
+
+    const wrong = await post(demoFetch, '/bt/auth/sign-in', {
+      email: 'demo@bethere.test',
+      password: 'nope',
+    })
+    expect(wrong.status).toBe(401)
+
+    await post(demoFetch, '/bt/auth/sign-in', {
+      email: 'demo@bethere.test',
+      password: 'bethere-demo',
+    })
+    await post(demoFetch, '/bt/auth/sign-out', {})
+    expect((await demoFetch('/bt/auth/me')).status).toBe(401)
+  })
+})

@@ -1,11 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using MeetM.Models;
+using BeThere.Auth;
 using BeThere.Sports;
+using Microsoft.AspNetCore.Identity;
 
 namespace MeetDb.Data;
 
 public static class DevelopmentDataSeeder
 {
+    /// <summary>The demo organizer on a developer's machine (and in the preview links).</summary>
+    public const string DemoOrganizerEmail = "demo@bethere.test";
+    public const string DemoOrganizerPassword = "bethere-demo";
+
     private const string SeedMeetNamePrefix = "Development Meet";
     private static readonly string[] SeedParticipantNames =
     {
@@ -395,5 +401,21 @@ public static class DevelopmentDataSeeder
             ParticipantId = participant.Id,
             EventId = eventItem.Id
         };
+    }
+
+    /// <summary>
+    /// Creates the demo organizer once and makes it the owner of every meet
+    /// without an organizer, including the seeded ones. Development only.
+    /// </summary>
+    public static async Task SeedDemoOrganizerAsync(OrganizerAccounts accounts)
+    {
+        (IdentityUser? user, _) = await accounts.FindOrCreateAsync(
+            DemoOrganizerEmail,
+            DemoOrganizerPassword);
+
+        if (user != null)
+        {
+            await accounts.ClaimUnownedMeetsAsync(user);
+        }
     }
 }

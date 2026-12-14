@@ -1,3 +1,5 @@
+using BeThere.Auth;
+using Microsoft.AspNetCore.Authorization;
 using BeThere.Dtos;
 using BeThere.Sports;
 using MeetM.Models;
@@ -43,6 +45,7 @@ public class EventController : ControllerBase
         return Ok(eventItem);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpPost]
     public ActionResult<Event> CreateEvent(
         int meetId,
@@ -67,6 +70,7 @@ public class EventController : ControllerBase
             createdEvent);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpPut("{eventId:int}")]
     public ActionResult<Event> UpdateEvent(
         int meetId,
@@ -89,6 +93,7 @@ public class EventController : ControllerBase
         return Ok(updatedEvent);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpDelete("{eventId:int}")]
     public IActionResult DeleteEvent(int meetId, int eventId)
     {

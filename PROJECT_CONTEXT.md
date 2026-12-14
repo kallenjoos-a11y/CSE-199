@@ -1,15 +1,25 @@
 # Event Software — Project Context
 
-**Last Updated:** December 8, 2026 (through `T-037`)
+**Last Updated:** December 14, 2026 (through `T-039`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
+
+**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in phases. Plan: [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F).
+
+1. **Organizer accounts and locked edits** (`T-039`, implemented): ASP.NET Core Identity accounts, invite-only, a `MeetOrganizer` link between accounts and meets, every change endpoint limited to that meet's organizers, and a sign-in + My meets page at `/admin`.
+2. **Create a meet and build its schedule:** create meet, edit details, events, people and entries (lanes), a Publish switch.
+3. **Run the meet:** event status (live, done, cancelled) and delays, alerts that fire when the organizer marks an event live or delayed, and an app that refreshes the schedule while open. End of the MVP.
+4. **CSV paste:** paste a schedule and entry list, check it in a preview table, then save.
+5. **AI agent from paper:** photograph or upload a paper schedule; Claude's vision API drafts the meet into the same review table; nothing is saved until the organizer confirms.
+
+Every admin phase works in the Vercel previews on demo data (demo organizer `demo@bethere.test` / `bethere-demo`).
 
 **Current milestone — Approved December 4, 2026:** Polish the spectator viewer from the December 4 design review: consistent schedule cards, a distinct individual schedule header, browser history that keeps the spectator's place, and a compact phone banner. The full spectator slice is implemented against persisted Meet, Event, Participant, and Registration data.
 
 **Next action:** Manually review the viewer on desktop and on a phone, especially browser Back/Forward/reload on every screen, share links, and the compact phone banner. Then choose the next explicitly approved product milestone. The Development database contains five generated meets plus the exploratory Front Range Fall Classic (`FALL`).
 
-**Deferred:** Image/PDF import, AI extraction, and organizer tools. Revisit these after the viewer experience; there is no active import milestone.
+**Deferred:** Results, helper accounts, email (invites and password reset), and change history. Image/PDF/AI import is now Phase 5 of the admin plan.
 
 **Last completed — December 4, 2026:**
 
@@ -113,7 +123,7 @@ Web push (building on `T-033`'s service worker) is also **in progress**.
 
 **Delays and results wait for the admin page.** Someone has to say an event is running behind or enter a result, so both are built after an admin page exists that can record them and notify spectators.
 
-**Accounts are deferred.** Accounts will be required for admins when the admin side is built. Spectators stay anonymous, with follows saved on the device; the shared follow-list link covers moving follows between devices. An optional spectator sign-in (for example, a magic link by email) for people who want sync is worth considering later, not now. Reasons: parents at a meet need the schedule in seconds, not a sign-up form; login, password resets, email, and security are real work; and storing personal data brings privacy obligations.
+**Accounts (updated December 14, 2026).** Organizer accounts use ASP.NET Core Identity (`T-039`). Accounts will be required for admins when the admin side is built. Spectators stay anonymous, with follows saved on the device; the shared follow-list link covers moving follows between devices. An optional spectator sign-in (for example, a magic link by email) for people who want sync is worth considering later, not now. Reasons: parents at a meet need the schedule in seconds, not a sign-up form; login, password resets, email, and security are real work; and storing personal data brings privacy obligations.
 
 #### Sport-specific event details (heat, lane, and others)
 
@@ -632,6 +642,8 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Decided — December 8, 2026 | Defer live delays and results until the admin page exists. | Someone has to record a delay or a result before spectators can be told about it. |
 | Decided — December 8, 2026 | Require accounts for admins only; spectators stay anonymous with on-device follows. Optional spectator sign-in may be considered later. | Avoids sign-up friction at meets, auth work, and storing personal data while the shared link handles device moves. |
 | Decided — December 8, 2026 | Store sport-specific details as optional fields chosen by a per-sport template in code: `Meet.Sport`, plus a `Details` JSON column on Event (heat, rotation) and Registration (lane, order). Show only fields with values. | One data model and no new tables for every sport; dance never shows an empty Lane; the admin page reuses the template. Typed columns and template tables were considered and rejected for now. |
+| Decided — December 14, 2026 | Build the admin page in five phases: accounts, meet setup, meet-day status and delays (MVP), CSV paste, then an AI agent that drafts a meet from a paper schedule. Admin screens work in the Vercel previews on demo data. | Real meet data makes every spectator feature useful; each phase is reviewable on its own. |
+| Decided — December 14, 2026 | Organizers sign in with ASP.NET Core Identity accounts (email + password, HttpOnly cookie), invite-only, linked to meets through `MeetOrganizer`. A per-meet secret link and Google sign-in were considered. | Standard, production-grade .NET accounts that later grow email, two-step sign-in and external logins without a rewrite; a secret link can't be revoked per person. |
 
 New decisions should be added here with their status and reasoning. If a decision changes, preserve the history and record what replaced it and why.
 

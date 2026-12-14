@@ -43,6 +43,10 @@ function JoinMeet({ onJoin, error }) {
           </div>
           {error && <p className="join-card__error" role="alert">{error}</p>}
         </form>
+
+        <p className="join-card__organizer">
+          Running a meet? <a href="/admin">Organizer sign-in</a>
+        </p>
       </section>
 
       <ol className="join-steps" aria-label="How BeThere works">

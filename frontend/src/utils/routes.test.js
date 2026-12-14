@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRoutePath, parseRoute } from './routes'
+import { buildRoutePath, isAdminPath, parseRoute } from './routes'
 
 describe('parseRoute', () => {
   it('reads each view of a meet', () => {
@@ -41,5 +41,16 @@ describe('buildRoutePath', () => {
 
   it('goes to the join screen without a meet', () => {
     expect(buildRoutePath({ meetCode: null })).toBe('/')
+  })
+})
+
+describe('isAdminPath', () => {
+  it('matches the organizer pages only', () => {
+    expect(isAdminPath('/admin')).toBe(true)
+    expect(isAdminPath('/admin/')).toBe(true)
+    expect(isAdminPath('/admin/meet/FALL')).toBe(true)
+    expect(isAdminPath('/administer')).toBe(false)
+    expect(isAdminPath('/meet/ADMN')).toBe(false)
+    expect(isAdminPath('/')).toBe(false)
   })
 })

@@ -300,6 +300,20 @@ It returns a `publicKey` when push is on and a 404 when it's off. With push off,
 
 `push.env` holds a private key; keep it out of git and don't share it. If it ever leaks, or you want fresh keys, delete it and rerun `./scripts/home-server/install-service.sh`. Every phone then has to tap **Turn on alerts** again (the app notices the new key and re-subscribes on its next visit). To use your own contact for the push services, run `BETHERE_PUSH_CONTACT=mailto:you@example.com ./scripts/home-server/install-service.sh` after deleting the file.
 
+## Part 9: Your organizer account
+
+Organizer pages live at `https://<your-laptop>.ts.net/admin`. Accounts are invite-only, so create yours on the laptop once (after the update that adds organizer accounts):
+
+```bash
+sudo systemctl stop bethere
+cd ~/bethere/app
+ConnectionStrings__MeetDatabase="Data Source=$HOME/bethere/data/bethere.db" \
+  dotnet BeThere.dll --add-organizer you@example.com
+sudo systemctl start bethere
+```
+
+It asks for a password (10 or more characters; nothing shows while you type). It also makes you the owner of every meet that has no organizer yet, such as the demo meets. Run the same command again to reset a forgotten password; it also unlocks the account after five wrong tries. Add a second organizer the same way with their email.
+
 ## The database
 
 BeThere on the laptop uses one SQLite file:

@@ -1,3 +1,5 @@
+using BeThere.Auth;
+using Microsoft.AspNetCore.Authorization;
 using BeThere.Dtos;
 using MeetM.Models;
 using MeetS.Services;
@@ -36,6 +38,7 @@ public class ParticipantController : ControllerBase
         return participant == null ? NotFound() : Ok(participant);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpPost]
     public ActionResult<Participant> CreateParticipant(
         int meetId,
@@ -55,6 +58,7 @@ public class ParticipantController : ControllerBase
             participant);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpPut("{participantId:int}")]
     public ActionResult<Participant> UpdateParticipant(
         int meetId,
@@ -69,6 +73,7 @@ public class ParticipantController : ControllerBase
         return participant == null ? NotFound() : Ok(participant);
     }
 
+    [Authorize(Policy = MeetOrganizerRequirement.PolicyName)]
     [HttpDelete("{participantId:int}")]
     public IActionResult DeleteParticipant(int meetId, int participantId)
     {

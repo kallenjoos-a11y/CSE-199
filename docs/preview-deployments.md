@@ -9,6 +9,7 @@ Every pull request gets its own clickable BeThere link, hosted free on Vercel, s
 - Demo meet codes:
   - `FALL` — Front Range Fall Classic, the same meet the backend's development seeder creates.
   - `LIVE` — a small meet scheduled around the moment you open it, so "Live now" and "Starts in N min" alerts always have something to show.
+- Organizer pages work too: open `/admin` on a preview and sign in with `demo@bethere.test` and `bethere-demo`. The demo organizer runs every demo meet, and signing in lasts for that browser tab.
 - Normal builds (`npm run build`, the home laptop, a future real launch) never include the demo code or data.
 - Settings live in `frontend/vercel.json`: build command, output folder, and a rewrite that sends every address to `index.html` so links such as `/meet/FALL/schedule` load directly.
 
