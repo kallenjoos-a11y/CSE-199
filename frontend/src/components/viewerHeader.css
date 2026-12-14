@@ -288,15 +288,18 @@
   }
 
   .meet-banner__details {
-    display: flex;
-    flex-wrap: wrap;
+    /* Inline text instead of flex items, so a long venue wraps word by word
+       and the dot stays at the end of the date instead of starting a line. */
+    display: block;
     gap: 0;
     margin-top: var(--space-1);
     padding: 0;
     background: none;
   }
 
-  .meet-banner__details div {
+  .meet-banner__details div,
+  .meet-banner__details dd {
+    display: inline;
     min-width: 0;
   }
 

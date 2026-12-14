@@ -94,6 +94,6 @@ export function createDemoFetch(realFetch, now = new Date(), storage = window.se
 export function installDemoApi() {
   window.fetch = createDemoFetch(window.fetch.bind(window))
   console.info(
-    'BeThere demo mode: using built-in demo data. Try meet codes FALL or LIVE.'
+    'BeThere demo mode: using built-in demo data. Try meet codes FALL, LIVE, or DNCE.'
   )
 }
