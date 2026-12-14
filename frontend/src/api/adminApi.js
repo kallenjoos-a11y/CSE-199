@@ -165,3 +165,8 @@ export const deleteEntry = (meetId, entryId) =>
 // shiftLaterEvents }. Returns every event that changed.
 export const setEventStatus = (meetId, eventId, change) =>
   send('PUT', `/bt/meet/${meetId}/events/${eventId}/status`, change, 'The event could not be updated.')
+
+// Saves a meet import draft (docs/meet-import-draft.schema.json) all or
+// nothing. Returns what was created and what was already there.
+export const importDraft = (meetId, draft) =>
+  send('POST', `/bt/meet/${meetId}/import`, draft, 'The import could not be saved.')

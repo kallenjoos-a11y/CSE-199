@@ -5,6 +5,7 @@ import ScheduleTab from './scheduleTab'
 import PeopleTab from './peopleTab'
 import EntriesTab from './entriesTab'
 import MeetDayTab from './meetDayTab'
+import ImportTab from './importTab'
 import { setMeetPublished, updateMeet } from '../../api/adminApi'
 import {
   getEventsByMeet,
@@ -19,6 +20,7 @@ const TABS = [
   ['schedule', 'Schedule'],
   ['people', 'People'],
   ['entries', 'Entries'],
+  ['import', 'Import'],
   ['live', 'Meet day'],
   ['details', 'Details'],
 ]
@@ -142,6 +144,7 @@ function MeetSetup({ meetCode, tab, navigate }) {
       {tab === 'schedule' && <ScheduleTab data={data} reload={reload} />}
       {tab === 'people' && <PeopleTab data={data} reload={reload} />}
       {tab === 'entries' && <EntriesTab data={data} reload={reload} />}
+      {tab === 'import' && <ImportTab data={data} reload={reload} />}
       {tab === 'live' && <MeetDayTab data={data} reload={reload} />}
       {tab === 'details' && (
         <div className="admin-card admin-card--plain">

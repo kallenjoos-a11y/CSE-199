@@ -309,14 +309,15 @@
 .admin-form--grid .admin-field--wide { flex-basis: 100%; }
 
 .admin-field input,
-.admin-field select {
+.admin-field select,
+.admin-field textarea {
   width: 100%;
   min-width: 0;
   min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
   color: var(--color-text);
   font: inherit;
 }
@@ -495,3 +496,94 @@
 }
 
 .meet-day__finished-toggle { margin: var(--space-4) 0 var(--space-2); }
+
+/* Import */
+.import-paste {
+  width: 100%;
+  min-height: 160px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+}
+
+.import-summary {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.import-summary .admin-actions { display: flex; gap: var(--space-3); align-items: center; }
+
+.import-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.import-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.import-table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.import-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.import-table input {
+  width: 100%;
+  min-width: 72px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font: inherit;
+}
+
+.import-table input:hover,
+.import-table input:focus { border-color: var(--color-border); background: var(--color-background); }
+
+.import-table tr.has-problem td { background: #fff1ee; }
+.import-table__notes td { border-bottom: 1px solid var(--color-border); }
+
+.import-notes {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  color: #7a5300;
+  font-size: 0.85rem;
+}
+
+.import-notes__problem { color: #a94836; font-weight: 700; }
+
+/* Line the button up with the 44px dropdown beside it. */
+.import-copy .admin-button { min-height: 44px; }
+
+.import-drop.is-dragging {
+  outline: 2px dashed var(--color-coral);
+  outline-offset: -6px;
+  background-color: var(--color-coral-soft);
+}
+
+.import-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.admin-form .import-file__button { min-height: 44px; margin-top: 0; cursor: pointer; }
+.import-file__button:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }

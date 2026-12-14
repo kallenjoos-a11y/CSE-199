@@ -1,4 +1,6 @@
 import { DEMO_SPORTS } from './demoData.js'
+import { findDraftProblems } from '../utils/importDraft.js'
+import { toZonedIso } from '../utils/zonedTime.js'
 
 // Organizer changes in preview deployments. There is no server, so changes
 // live in this browser tab (sessionStorage) and vanish when the tab closes.
@@ -109,6 +111,80 @@ function setEventStatus(demo, eventId, body) {
   return json(changed)
 }
 
+const sameText = (first, second) =>
+  String(first ?? '').trim().toLowerCase() === String(second ?? '').trim().toLowerCase()
+
+// Like POST /bt/meet/{id}/import: all or nothing, reusing events (same name
+// and start), people (same name and team) and entries already in the meet.
+function importDraft(meets, demo, draft) {
+  const problems = Object.values(findDraftProblems(draft)).flat()
+  const eventKeys = new Set(draft.events.map((event) => event.key))
+  const personKeys = new Set(draft.people.map((person) => person.key))
+  if (draft.entries.some((entry) => !eventKeys.has(entry.eventKey) || !personKeys.has(entry.personKey))) {
+    problems.push('An entry refers to an event or person that is not in the import.')
+  }
+  if (problems.length > 0) return problem(problems.join(' '))
+
+  const { meet } = demo
+  const result = { eventsCreated: 0, eventsMatched: 0, peopleCreated: 0, peopleMatched: 0, entriesCreated: 0, entriesSkipped: 0 }
+  const eventsByKey = new Map()
+  for (const row of draft.events) {
+    const startTime = toZonedIso(row.date, row.start.padStart(5, '0'), meet.timeZoneId)
+    let event = demo.events.find((item) =>
+      sameText(item.name, row.name) && new Date(item.startTime).getTime() === new Date(startTime).getTime())
+    if (event) {
+      result.eventsMatched++
+    } else {
+      event = {
+        id: nextId(allItems(meets, 'events')),
+        meetId: meet.id,
+        name: row.name.trim(),
+        startTime,
+        endTime: row.end ? toZonedIso(row.date, row.end.padStart(5, '0'), meet.timeZoneId) : null,
+        location: row.location.trim(),
+        details: row.details ?? null,
+        status: 'scheduled',
+        delayMinutes: 0,
+        statusUpdatedAt: null,
+      }
+      demo.events.push(event)
+      result.eventsCreated++
+    }
+    eventsByKey.set(row.key, event)
+  }
+
+  const peopleByKey = new Map()
+  for (const row of draft.people) {
+    let person = demo.participants.find((item) => sameText(item.name, row.name) && sameText(item.team, row.team))
+    if (person) {
+      result.peopleMatched++
+    } else {
+      person = { id: nextId(allItems(meets, 'participants')), meetId: meet.id, name: row.name.trim(), team: row.team?.trim() || null }
+      demo.participants.push(person)
+      result.peopleCreated++
+    }
+    peopleByKey.set(row.key, person)
+  }
+
+  for (const row of draft.entries) {
+    const person = peopleByKey.get(row.personKey)
+    const event = eventsByKey.get(row.eventKey)
+    if (demo.registrations.some((entry) => entry.participantId === person.id && entry.eventId === event.id)) {
+      result.entriesSkipped++
+      continue
+    }
+    demo.registrations.push({
+      id: nextId(allItems(meets, 'registrations')),
+      participantId: person.id,
+      eventId: event.id,
+      details: row.details ?? null,
+    })
+    result.entriesCreated++
+  }
+
+  return json(result)
+}
+
 // Returns a Response for an organizer change, or null when the request is
 // not one (so the read handlers can answer it).
 export function handleDemoWrite(meets, method, path, body) {
@@ -143,6 +219,10 @@ export function handleDemoWrite(meets, method, path, body) {
   if (rest === '/published' && method === 'PUT') {
     demo.meet.isPublished = Boolean(body.isPublished)
     return json(demo.meet)
+  }
+
+  if (rest === '/import' && method === 'POST') {
+    return importDraft(meets, demo, body)
   }
 
   const statusMatch = rest.match(/^\/events\/(\d+)\/status$/)

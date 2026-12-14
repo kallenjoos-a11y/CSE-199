@@ -1,15 +1,15 @@
 # Event Software — Project Context
 
-**Last Updated:** December 14, 2026 (through `T-042`)
+**Last Updated:** December 14, 2026 (through `T-043`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
 
-**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in five phases; see "Approved admin page plan" below. Phases 1 (organizer accounts, `T-040`), 2 (create a meet and build its schedule, `T-041`) and 3 (run the meet: live, delayed, done, `T-042`) are implemented, which completes the MVP.
+**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in five phases; see "Approved admin page plan" below. Phases 1 (organizer accounts, `T-040`), 2 (create a meet and build its schedule, `T-041`) and 3 (run the meet: live, delayed, done, `T-042`) are implemented, which completes the MVP. Phase 4 (spreadsheet import and copying a meet, `T-043`) is implemented on top of a shared import draft format that Phase 5 will reuse.
 
-**Next action:** Run a real meet end to end on the laptop (build it at `/admin`, publish, follow someone on a phone, then use the Meet day tab), then start Phase 4 (CSV paste). Every admin phase must also work in the Vercel PR previews against demo data.
+**Next action:** Run a real meet end to end on the laptop (build it at `/admin`, publish, follow someone on a phone, then use the Meet day tab), then start Phase 5 (the AI agent that builds a meet from a photo or PDF of a paper schedule; it produces the import draft in `docs/meet-import-draft.schema.json`). Every admin phase must also work in the Vercel PR previews against demo data.
 
-**Deferred:** Results, helper accounts, invite and password-reset email, change history, organizer branding, and PostgreSQL. CSV paste (Phase 4) and the AI agent that builds a meet from paper (Phase 5) come after the MVP, in that order.
+**Deferred:** Results, helper accounts, invite and password-reset email, change history, organizer branding, and PostgreSQL. The AI agent that builds a meet from paper (Phase 5) is next.
 
 **Last completed — December 5 to 9, 2026:**
 
@@ -487,7 +487,7 @@ These ideas were discussed in the conversation but are intentionally outside the
 
 - Recognizing the same person across separate meets. This was identified as a future idea and deliberately deprioritized.
 - Sharing links, group sharing, organizer branding, and themes.
-- Image/PDF schedule import with AI extraction (admin Phase 5) and CSV paste (admin Phase 4). Webpage import is not planned.
+- Image/PDF schedule import with AI extraction (admin Phase 5), producing the same import draft as spreadsheet paste. Webpage import is not planned.
 - Results and athlete mode. (Meet-day status, delays and their alerts are implemented in `T-042`.)
 - Hosted production persistence. SQLite remains local development storage; PostgreSQL is the likely future hosted provider.
 - Hosting the frontend for launch. PR previews already run on Vercel with demo data (T-036, `docs/preview-deployments.md`); whatever launch host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload.
@@ -551,7 +551,7 @@ See [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F)
 - [x] **Phase 1. Organizer accounts and locked writes** (`T-040`).
 - [x] **Phase 2. Create a meet and build its schedule** (`T-041`).
 - [x] **Phase 3. Run the meet: live, delayed, done** (`T-042`). End of the MVP.
-- [ ] **Phase 4. CSV paste** and copy a meet as a template.
+- [x] **Phase 4. CSV paste** and copy a meet as a template (`T-043`).
 - [ ] **Phase 5. AI agent that builds a meet from a photo or PDF of a paper schedule.**
 
 ### Deferred work
