@@ -587,3 +587,13 @@
 
 .admin-form .import-file__button { min-height: 44px; margin-top: 0; cursor: pointer; }
 .import-file__button:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Reading a paper schedule (Phase 5). */
+.import-paper { margin-bottom: var(--space-4); }
+.import-paper .admin-section-heading { margin-top: 0; }
+.import-paper .import-file { margin: var(--space-3) 0 0; }
+.import-paper .import-file__button { min-height: 44px; margin-top: 0; cursor: pointer; }
+.import-file__button.is-disabled { opacity: 0.7; cursor: progress; }
+.import-reader-notes { padding-left: calc(var(--space-4) + 1rem); }
+.import-reader-notes li + li { margin-top: var(--space-1); }
+.import-paper p { margin-top: var(--space-2); }

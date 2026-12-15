@@ -23,7 +23,7 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - `frontend/src/components/` — React screens and reusable UI components.
 - `frontend/src/utils/` — browser persistence and share-link helpers.
 - `frontend/src/utils/routes.js` and `frontend/src/hooks/useRoute.js` — the hand-written router that maps addresses to screens.
-- `tasks/` — concise task records, currently through `T-043`.
+- `tasks/` — concise task records, currently through `T-044`.
 - `docs/self-hosting.md` and `scripts/home-server/` — private test hosting on the home laptop via systemd and Tailscale.
 - `docs/preview-deployments.md`, `frontend/vercel.json`, and `frontend/src/demo/` — Vercel preview links on every PR, running the frontend on built-in demo data (`npm run build:demo`).
 
@@ -37,7 +37,8 @@ This is the BeThere event-software project. It is an educational full-stack prot
 - Organizer accounts (T-040): ASP.NET Core Identity with an HttpOnly cookie (`bethere.organizer`). Every POST/PUT/DELETE on meets, events, participants and registrations requires a signed-in organizer of that meet (`Auth/MeetOrganizerRequirement.cs`, `MeetOrganizers` table). Spectator reads and push subscriptions stay anonymous. No public sign-up: accounts come from `dotnet BeThere.dll --add-organizer EMAIL`, and Development seeds `demo@bethere.test` / `bethere-demo`.
 - Meet setup (T-041): new meets are drafts (`Meet.IsPublished`, existing meets published). `HideDraftMeetsFilter` answers 404 to every GET under `/bt/meet/{meetId}` and to code lookups for a draft unless the caller organizes it; push subscriptions need a published meet. `PUT /bt/meet/{id}/published`, `PUT /bt/meet/{id}/registrations/{id}` (details only) and `GET /bt/sports` were added. Admin screens live in `frontend/src/components/admin/`; organizer addresses are `/admin`, `/admin/new` and `/admin/meet/CODE/{schedule|people|entries|details}` (`parseAdminRoute`). Times are typed on the meet's clock and converted in `utils/zonedTime.js`. Previews keep organizer edits for the browser tab (`demo/demoAdmin.js`).
 - Meet day (T-042): `Event.Status`, `DelayMinutes`, `StatusUpdatedAt`; `PUT /bt/meet/{id}/events/{id}/status` (optionally shifting later events) runs the push pass for that meet straight away. The admin "Meet day" tab is `/admin/meet/CODE/live`. The spectator app re-reads events every 30 seconds and on returning to the tab. Backend tests can set the API clock with `Factory.Clock.SetNow`.
-- Import (T-043): every way of filling a meet produces a meet import draft (`docs/meet-import-draft.schema.json`, `Dtos/MeetImportDraft.cs`): spreadsheet paste and copying another meet in `frontend/src/utils/importDraft.js`, and later the Phase 5 AI agent. `POST /bt/meet/{id}/import` (`MeetImportService`) saves it all or nothing and reuses matching rows. The admin Import tab is `/admin/meet/CODE/import`. Keep the schema, the C# DTO and the demo handler in step.
+- Import (T-043): every way of filling a meet produces a meet import draft (`docs/meet-import-draft.schema.json`, `Dtos/MeetImportDraft.cs`): spreadsheet paste and copying another meet in `frontend/src/utils/importDraft.js`, and the Phase 5 schedule reader. `POST /bt/meet/{id}/import` (`MeetImportService`) saves it all or nothing and reuses matching rows. The admin Import tab is `/admin/meet/CODE/import`. Keep the schema, the C# DTO and the demo handler in step.
+- Schedule reader (T-044): `backend/BeThere/Services/Import/Reader/` reads a photo or PDF with Claude (Anthropic C# SDK, structured output) behind `IScheduleReader`; `ScheduleReaderController` serves `GET /bt/meet/{id}/import/reader` and `POST /bt/meet/{id}/import/read`, which only returns a draft. Without an API key (`ScheduleReader__ApiKey` or `ANTHROPIC_API_KEY`; on the laptop `~/bethere/data/ai.env`) `UnavailableScheduleReader` is used. Tests use `FakeScheduleReader` and never call the API; previews use `demo/demoScheduleReader.js`. `backend/BeThere.Eval` scores the reader on test schedules and costs money to run. Setup: `docs/ai-schedule-reader.md`; study guide: `docs/guides/ai-schedule-reader.md`. Never commit an API key or eval `results/`.
 
 ## Implemented backend behavior
 
@@ -105,7 +106,7 @@ Important frontend files include:
 - The user-facing product term is “event”; legacy code and routes may still use “meet”.
 - The current MVP is spectator-first.
 - Spectators never sign in. Organizer sign-in exists (approved December 14, 2026); do not add other sign-in flows silently.
-- The organizer side follows the phased admin plan in `PROJECT_CONTEXT.md` (Start Here Next Time). Do not add participant identity across separate meets, AI/PDF/image schedule import, live updates, results, notifications, or athlete mode without an explicit scope decision.
+- The organizer side follows the phased admin plan in `PROJECT_CONTEXT.md` (Start Here Next Time). Do not add participant identity across separate meets, live updates, results, notifications, or athlete mode without an explicit scope decision.
 - Keep the participant picker’s direct Follow/Following controls because it is the discovery surface.
 - Keep participant management and single-person sharing in the three-dot menu. Sharing everyone at once is the "Share all" button in the My People heading (approved December 8, 2026), not a separate dashboard-wide button.
 - The individual schedule profile card should not repeat the meet name; the breadcrumb already provides that context.

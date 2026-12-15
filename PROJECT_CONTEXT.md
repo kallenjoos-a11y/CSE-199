@@ -1,15 +1,15 @@
 # Event Software — Project Context
 
-**Last Updated:** December 14, 2026 (through `T-043`)
+**Last Updated:** December 15, 2026 (through `T-044`)
 **Document Purpose:** Living source of truth for product decisions, project scope, technical direction, open questions, and learning goals.
 
 ## Start Here Next Time
 
-**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in five phases; see "Approved admin page plan" below. Phases 1 (organizer accounts, `T-040`), 2 (create a meet and build its schedule, `T-041`) and 3 (run the meet: live, delayed, done, `T-042`) are implemented, which completes the MVP. Phase 4 (spreadsheet import and copying a meet, `T-043`) is implemented on top of a shared import draft format that Phase 5 will reuse.
+**Current milestone — Approved December 14, 2026:** The organizer (admin) page, in five phases; see "Approved admin page plan" below. Phases 1 (organizer accounts, `T-040`), 2 (create a meet and build its schedule, `T-041`) and 3 (run the meet: live, delayed, done, `T-042`) are implemented, which completes the MVP. Phase 4 (spreadsheet import and copying a meet, `T-043`) is implemented on top of a shared import draft format, and Phase 5 (reading a photo or PDF of a paper schedule with Claude, `T-044`) produces that same draft for the same preview.
 
-**Next action:** Run a real meet end to end on the laptop (build it at `/admin`, publish, follow someone on a phone, then use the Meet day tab), then start Phase 5 (the AI agent that builds a meet from a photo or PDF of a paper schedule; it produces the import draft in `docs/meet-import-draft.schema.json`). Every admin phase must also work in the Vercel PR previews against demo data.
+**Next action:** Add an Anthropic API key on the laptop (`docs/ai-schedule-reader.md`), run the schedule reader eval and try a real heat sheet; add real schedules to `backend/BeThere.Eval/schedules/`. Then run a real meet end to end on the laptop. Every admin phase must also work in the Vercel PR previews against demo data.
 
-**Deferred:** Results, helper accounts, invite and password-reset email, change history, organizer branding, and PostgreSQL. The AI agent that builds a meet from paper (Phase 5) is next.
+**Deferred:** Results, helper accounts, invite and password-reset email, change history, organizer branding, and PostgreSQL.
 
 **Last completed — December 5 to 9, 2026:**
 
@@ -487,7 +487,7 @@ These ideas were discussed in the conversation but are intentionally outside the
 
 - Recognizing the same person across separate meets. This was identified as a future idea and deliberately deprioritized.
 - Sharing links, group sharing, organizer branding, and themes.
-- Image/PDF schedule import with AI extraction (admin Phase 5), producing the same import draft as spreadsheet paste. Webpage import is not planned.
+- Webpage schedule import is not planned. (Image/PDF import with Claude is implemented in `T-044`.)
 - Results and athlete mode. (Meet-day status, delays and their alerts are implemented in `T-042`.)
 - Hosted production persistence. SQLite remains local development storage; PostgreSQL is the likely future hosted provider.
 - Hosting the frontend for launch. PR previews already run on Vercel with demo data (T-036, `docs/preview-deployments.md`); whatever launch host is chosen must serve `index.html` for unknown paths so addresses such as `/meet/FALL/schedule` load on reload.
@@ -552,7 +552,7 @@ See [BeThere admin page plan](https://claude.ai/artifact/ScnMgoBTxBvThNv8RLMx6F)
 - [x] **Phase 2. Create a meet and build its schedule** (`T-041`).
 - [x] **Phase 3. Run the meet: live, delayed, done** (`T-042`). End of the MVP.
 - [x] **Phase 4. CSV paste** and copy a meet as a template (`T-043`).
-- [ ] **Phase 5. AI agent that builds a meet from a photo or PDF of a paper schedule.**
+- [x] **Phase 5. Build a meet from a photo or PDF of a paper schedule** with Claude (`T-044`).
 
 ### Deferred work
 
@@ -703,6 +703,7 @@ Possible event types include track meets, 4-H competitions, ballroom competition
 | Decided — December 8, 2026 | Defer live delays and results until the admin page exists. | Someone has to record a delay or a result before spectators can be told about it. |
 | Decided — December 8, 2026 | Require accounts for admins only; spectators stay anonymous with on-device follows. Optional spectator sign-in may be considered later. | Avoids sign-up friction at meets, auth work, and storing personal data while the shared link handles device moves. |
 | Decided — December 8, 2026 | Store sport-specific details as optional fields chosen by a per-sport template in code: `Meet.Sport`, plus a `Details` JSON column on Event (heat, rotation) and Registration (lane, order). Show only fields with values. | One data model and no new tables for every sport; dance never shows an empty Lane; the admin page reuses the template. Typed columns and template tables were considered and rejected for now. |
+| Decided — December 14, 2026 (`T-044`) | Read paper schedules with Claude (Anthropic C# SDK, `claude-opus-5-5` by default, configurable) behind a swappable `IScheduleReader`; one structured-output request producing the import draft, reviewed in the preview before saving; key in `~/bethere/data/ai.env`; canned answer in previews; an eval harness in `backend/BeThere.Eval`. | One request is simpler, cheaper and easier to test than an agent; reusing the Phase 4 draft and preview keeps a person in charge of what is saved. |
 | Decided — December 14, 2026 | Build the admin page next, as Phases 1 to 3 for the MVP, then CSV paste (Phase 4), then an AI agent that builds a meet from a photo or PDF (Phase 5). | Live delays, statuses, and results need someone to enter them; CSV paste comes first so the AI agent can reuse its review step. |
 | Decided — December 14, 2026 | Organizer sign-in uses ASP.NET Core Identity accounts with a cookie, invite-only at first, with a `MeetOrganizer` table guarding every write endpoint. | Matches the decision that admins need accounts, is built into .NET, and grows into email, two-step sign-in, social login, and PostgreSQL without a rewrite. A per-meet secret link and Google-only sign-in were rejected. |
 | Decided — December 14, 2026 | Admin screens must work in the Vercel PR previews against demo data, signing in as the demo organizer. | Admin work gets reviewed the same way as spectator work. |

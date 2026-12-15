@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkImportFile,
+  checkScheduleFile,
+  draftFromReader,
+  isScheduleFile,
   draftForApi,
   draftFromMeetEvents,
   draftFromSpreadsheet,
@@ -171,5 +174,38 @@ describe('checkImportFile', () => {
     expect(checkImportFile(file('meet.xlsx'))).toMatch(/save or download it as CSV/)
     expect(checkImportFile(file('photo.jpg'))).toMatch(/Choose a .csv, .tsv or .txt file/)
     expect(checkImportFile(file('huge.csv', 6_000_000))).toMatch(/up to 5 MB/)
+  })
+})
+
+describe('paper schedule files', () => {
+  const file = (name, type = '', size = 1000) => ({ name, type, size })
+
+  it('sends photos and PDFs to the schedule reader, and spreadsheets to the parser', () => {
+    expect(isScheduleFile(file('heat-sheet.PDF'))).toBe(true)
+    expect(isScheduleFile(file('IMG_0001.jpg', 'image/jpeg'))).toBe(true)
+    expect(isScheduleFile(file('IMG_0001.HEIC'))).toBe(true)
+    expect(isScheduleFile(file('entries.csv', 'text/csv'))).toBe(false)
+  })
+
+  it('explains HEIC photos, other types and big files', () => {
+    expect(checkScheduleFile(file('schedule.png', 'image/png'))).toBeNull()
+    expect(checkScheduleFile(file('IMG_0001.HEIC'))).toContain('JPEG')
+    expect(checkScheduleFile(file('notes.docx'))).toContain("isn't a photo or PDF")
+    expect(checkScheduleFile(file('scan.pdf', 'application/pdf', 30_000_000))).toContain('too big')
+  })
+
+  it('shapes the reader answer like any other draft', () => {
+    const draft = draftFromReader({
+      draft: {
+        events: [{ key: 'e1', name: 'Mile', date: '2027-04-10', start: '09:00', location: 'Track', warnings: ['Smudged.'] }],
+        people: [{ key: 'p1', name: 'Ava Thompson' }],
+        entries: [{ personKey: 'p1', eventKey: 'e1', details: { lane: 3 } }],
+      },
+    })
+
+    expect(draft.events[0]).toMatchObject({ end: null, details: null, warnings: ['Smudged.'] })
+    expect(draft.people[0]).toEqual({ key: 'p1', name: 'Ava Thompson', team: null, warnings: [] })
+    expect(findDraftProblems(draft)).toEqual({})
+    expect(draftForApi(draft).entries[0]).toEqual({ personKey: 'p1', eventKey: 'e1', details: { lane: 3 } })
   })
 })

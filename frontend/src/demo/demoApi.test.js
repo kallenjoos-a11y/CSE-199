@@ -199,3 +199,41 @@ describe('demo organizer changes', () => {
     expect(response.status).toBe(400)
   })
 })
+
+describe('demo schedule reader', () => {
+  function memoryStorage() {
+    const values = new Map()
+    return {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: (key) => values.delete(key),
+    }
+  }
+
+  it('answers every upload with a sample draft that can be imported', async () => {
+    const demoFetch = createDemoFetch(vi.fn(), new Date('2026-12-08T15:00:00Z'), memoryStorage(), { readerDelayMs: 0 })
+    const meet = await (await demoFetch('/bt/meet/code/FALL')).json()
+
+    expect((await demoFetch(`/bt/meet/${meet.id}/import/reader`)).status).toBe(401)
+
+    await demoFetch('/bt/auth/sign-in', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'demo@bethere.test', password: 'bethere-demo' }),
+    })
+    const status = await (await demoFetch(`/bt/meet/${meet.id}/import/reader`)).json()
+    expect(status.available).toBe(true)
+
+    const form = new FormData()
+    form.append('file', new File(['%PDF'], 'heat-sheet.pdf', { type: 'application/pdf' }))
+    const answer = await (await demoFetch(`/bt/meet/${meet.id}/import/read`, { method: 'POST', body: form })).json()
+
+    expect(answer.draft.events[0]).toMatchObject({ name: 'Girls 1600m Run', date: meet.startDate, details: { heat: 1 } })
+    expect(answer.draft.entries[0].details).toEqual({ lane: 3 })
+    expect(answer.notes[0]).toContain('heat-sheet.pdf')
+
+    const { draft } = answer
+    const saved = await demoFetch(`/bt/meet/${meet.id}/import`, { method: 'POST', body: JSON.stringify(draft) })
+    expect(saved.status).toBe(200)
+    expect((await saved.json()).eventsCreated).toBe(3)
+  })
+})

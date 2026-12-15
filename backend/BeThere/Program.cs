@@ -1,4 +1,5 @@
 using BeThere.Auth;
+using BeThere.Services.Import.Reader;
 using BeThere.Services.Push;
 using MeetCG.Services;
 using MeetDb.Data;
@@ -34,6 +35,19 @@ builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<ParticipantService>();
 builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<BeThere.Services.Import.MeetImportService>();
+
+// Reading paper schedules with Claude (Phase 5). Without an API key the
+// Import tab says the feature is not set up; nothing else changes.
+builder.Services.Configure<ScheduleReaderOptions>(
+    builder.Configuration.GetSection(ScheduleReaderOptions.SectionName));
+builder.Services.AddSingleton<IScheduleReader>(services =>
+{
+    var options = services
+        .GetRequiredService<Microsoft.Extensions.Options.IOptions<ScheduleReaderOptions>>();
+    return ClaudeScheduleReader.ApiKey(options.Value) == null
+        ? new UnavailableScheduleReader()
+        : ActivatorUtilities.CreateInstance<ClaudeScheduleReader>(services);
+});
 
 builder.Services.AddSingleton<MeetCodeGenerator>();
 
@@ -162,6 +176,16 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("SeedDem
         await DevelopmentDataSeeder.SeedDemoOrganizerAsync(
             scope.ServiceProvider.GetRequiredService<OrganizerAccounts>());
     }
+}
+
+IScheduleReader scheduleReader = app.Services.GetRequiredService<IScheduleReader>();
+if (scheduleReader.IsAvailable)
+{
+    app.Logger.LogInformation("Schedule reader is on: {Reader}.", scheduleReader.Name);
+}
+else
+{
+    app.Logger.LogInformation("Schedule reader is off: no Anthropic API key (see docs/ai-schedule-reader.md).");
 }
 
 app.Run();

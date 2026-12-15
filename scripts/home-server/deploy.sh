@@ -51,9 +51,10 @@ if [ -d "$app_dir" ]; then mv "$app_dir" "$install_root/app.old"; fi
 mv "$new_app_dir" "$app_dir"
 
 if [ -f /etc/systemd/system/bethere.service ] &&
-  ! grep -q 'push.env' /etc/systemd/system/bethere.service; then
-  # Services installed before web push existed don't load the push keys yet.
-  echo "==> Updating the bethere service for web push"
+  ! grep -q 'ai.env' /etc/systemd/system/bethere.service; then
+  # Services installed before web push or the schedule reader existed don't
+  # load push.env or ai.env yet.
+  echo "==> Updating the bethere service (web push keys and schedule reader key)"
   "$repo_root/scripts/home-server/install-service.sh"
 elif [ -f /etc/systemd/system/bethere.service ]; then
   echo "==> Restarting the bethere service (you may be asked for your password)"

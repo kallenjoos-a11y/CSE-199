@@ -1,0 +1,23 @@
+{
+  "events": [
+    { "key": "e1", "name": "Mini Jazz Solos", "date": "2027-12-18", "start": "09:00", "end": null, "location": "Main Stage", "details": { "studio": "A", "category": "Mini" } },
+    { "key": "e2", "name": "Teen Lyrical Duets", "date": "2027-12-18", "start": "10:20", "end": null, "location": "Main Stage", "details": { "studio": "B", "category": "Teen" } },
+    { "key": "e3", "name": "Senior Hip Hop Groups", "date": "2027-12-18", "start": "", "end": null, "location": "Civic Center Theater", "details": { "studio": "C", "category": "Senior" } }
+  ],
+  "people": [
+    { "key": "p1", "name": "Ruby Castillo", "team": "Encore Dance" },
+    { "key": "p2", "name": "Mia Feldman", "team": "Encore Dance" },
+    { "key": "p3", "name": "Zoe Park", "team": "Starlight Studio" },
+    { "key": "p4", "name": "Isla Brennan", "team": "Starlight Studio" },
+    { "key": "p5", "name": "Dev Patel", "team": "Rhythm House" }
+  ],
+  "entries": [
+    { "personKey": "p1", "eventKey": "e1", "details": { "order": 1 } },
+    { "personKey": "p2", "eventKey": "e1", "details": { "order": 2 } },
+    { "personKey": "p3", "eventKey": "e2", "details": { "order": 1 } },
+    { "personKey": "p4", "eventKey": "e2", "details": { "order": 2 } },
+    { "personKey": "p1", "eventKey": "e3", "details": { "order": 1 } },
+    { "personKey": "p5", "eventKey": "e3", "details": { "order": 2 } },
+    { "personKey": "p3", "eventKey": "e3", "details": { "order": 3 } }
+  ]
+}

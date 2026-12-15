@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The schedule reader eval: reads every test schedule in schedules/ with
+    Claude and scores the drafts against the expected answers. It calls the
+    paid API, so it is a separate program and never part of dotnet test.
+    See README.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../BeThere/BeThere.csproj" />
+  </ItemGroup>
+
+</Project>

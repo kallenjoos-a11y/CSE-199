@@ -1,3 +1,4 @@
+using BeThere.Services.Import.Reader;
 using BeThere.Services.Push;
 using MeetCG.Services;
 using MeetDb.Data;
@@ -38,6 +39,12 @@ public class BeThereApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public string? VapidPublicKey { get; init; }
 
+    /// <summary>
+    /// The paper-schedule reader the API uses. Tests never call Claude: the
+    /// default is "not set up", whatever keys the machine running them has.
+    /// </summary>
+    public IScheduleReader ScheduleReader { get; init; } = new UnavailableScheduleReader();
+
     /// <summary>The clock the API sees. Tests can move it with SetNow.</summary>
     public TestClock Clock { get; } = new();
 
@@ -74,6 +81,9 @@ public class BeThereApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IPushSender>();
             services.AddSingleton<IPushSender>(PushSender);
+
+            services.RemoveAll<IScheduleReader>();
+            services.AddSingleton(ScheduleReader);
 
             if (CodeGenerator != null)
             {

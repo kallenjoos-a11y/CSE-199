@@ -170,3 +170,24 @@ export const setEventStatus = (meetId, eventId, change) =>
 // nothing. Returns what was created and what was already there.
 export const importDraft = (meetId, draft) =>
   send('POST', `/bt/meet/${meetId}/import`, draft, 'The import could not be saved.')
+
+// Reading a paper schedule (Phase 5). { available, name }: whether this
+// server has an API key for the schedule reader.
+export const getScheduleReader = (meetId) =>
+  send('GET', `/bt/meet/${meetId}/import/reader`, undefined, 'The schedule reader could not be reached.')
+
+// Sends a photo or PDF to the schedule reader. Returns { draft, notes, readBy };
+// nothing is saved until the organizer imports the draft.
+export async function readSchedule(meetId, file) {
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch(`/bt/meet/${meetId}/import/read`, { method: 'POST', body: form })
+
+  if (response.status === 401) {
+    throw new Error('Your sign-in has ended. Reload the page and sign in again.')
+  }
+  if (!response.ok) {
+    throw new Error(await readError(response, 'The schedule could not be read. Try again in a moment.'))
+  }
+  return response.json()
+}
