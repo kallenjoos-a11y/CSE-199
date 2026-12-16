@@ -13,6 +13,7 @@ import {
   findDraftProblems,
 } from '../../utils/importDraft'
 import { fieldsAt } from '../../utils/adminForms'
+import { shrinkPhoto } from '../../utils/shrinkPhoto'
 
 function exampleHeaders(meet) {
   const details = (meet.detailFields ?? []).map((field) => field.label)
@@ -387,14 +388,21 @@ function ImportTab({ data, reload }) {
   async function handlePaper(file) {
     if (!file) return
     setPaperError('')
-    const problem = checkScheduleFile(file)
-    if (problem) {
-      setPaperError(problem)
+    if (!isScheduleFile(file)) {
+      setPaperError(checkScheduleFile(file))
       return
     }
     setReading(true)
     try {
-      const answer = await readSchedule(meet.id, file)
+      // Big phone photos are shrunk (and HEIC converted, where the browser
+      // can) before the checks, so they upload fast and pass the size limit.
+      const photo = await shrinkPhoto(file).catch(() => file)
+      const problem = checkScheduleFile(photo)
+      if (problem) {
+        setPaperError(problem)
+        return
+      }
+      const answer = await readSchedule(meet.id, photo)
       showDraft(draftFromReader(answer), [], [`Read by ${answer.readBy}. Check every row against the paper before importing.`, ...answer.notes])
     } catch (paperProblem) {
       setPaperError(paperProblem.message)

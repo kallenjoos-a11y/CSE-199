@@ -65,6 +65,7 @@ can't do the job.
 | `frontend/src/components/admin/importTab.jsx` | `ReadPaperSchedule` card and `handlePaper` |
 | `frontend/src/api/adminApi.js` | `getScheduleReader`, `readSchedule` (a `FormData` upload) |
 | `frontend/src/utils/importDraft.js` | `isScheduleFile`, `checkScheduleFile`, `draftFromReader` |
+| `frontend/src/utils/shrinkPhoto.js` | Shrinks big photos to 2,000 px JPEG in the browser before upload (and converts HEIC where the browser can) |
 | `frontend/src/demo/demoScheduleReader.js` | The canned answer for Vercel previews |
 | `backend/BeThere.Eval/` | The eval: test schedules, expected answers, the runner |
 | `backend/BeThere.Tests/ScheduleReaderTests.cs`, `DraftScorerTests.cs` | Tests, with a fake reader so they never call Claude |
@@ -279,6 +280,15 @@ doc).
 The frontend has the same seam in demo mode: `demo/demoApi.js` answers the two
 reader endpoints with `demoScheduleReader.js`, so Vercel previews show the
 whole flow without a key.
+
+### Shrinking photos before they leave the phone
+
+A phone photo is 12 megapixels, far more than a model needs to read print:
+Claude and Gemini scale big images down anyway, and you pay for the upload
+time. `shrinkPhoto` draws the photo onto a canvas at 2,000 pixels on the long
+side and saves it as a JPEG, usually a few hundred KB. Because the browser
+does the decoding, Safari also turns iPhone HEIC photos into JPEGs for free.
+This idea came from comparing BeThere with a classmate's Gemini project.
 
 ### Security details worth noticing
 
