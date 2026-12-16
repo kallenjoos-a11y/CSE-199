@@ -265,7 +265,7 @@ function ReadPaperSchedule({ meet, reader, reading, error, onFile }) {
         </>
       ) : (
         <p className="admin-muted">
-          Reading paper schedules isn't set up on this server yet. The server needs an Anthropic API
+          Reading paper schedules isn't set up on this server yet. The server needs a Claude or Gemini API
           key; see docs/ai-schedule-reader.md. Spreadsheets and copying a meet still work.
         </p>
       )}

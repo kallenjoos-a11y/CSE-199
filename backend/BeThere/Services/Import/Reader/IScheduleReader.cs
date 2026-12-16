@@ -22,8 +22,8 @@ public record ReadUsage(long InputTokens, long OutputTokens);
 
 /// <summary>
 /// Turns a photo or PDF of a paper schedule into a meet import draft.
-/// Claude is the reader today (ClaudeScheduleReader); another model could be
-/// added by writing one more class like it and choosing it in configuration.
+/// ClaudeScheduleReader and GeminiScheduleReader implement it, chosen by the
+/// ScheduleReader:Provider setting; another model is one more class like them.
 /// Whatever reads the file, the organizer checks the draft in the preview
 /// before anything is saved.
 /// </summary>
@@ -63,5 +63,5 @@ public class UnavailableScheduleReader : IScheduleReader
         CancellationToken cancellationToken) =>
         throw new ScheduleReadException(
             "Reading paper schedules is not set up on this server yet. " +
-            "See docs/ai-schedule-reader.md to add an Anthropic API key.");
+            "See docs/ai-schedule-reader.md to add a Claude or Gemini API key.");
 }

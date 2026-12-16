@@ -1,8 +1,8 @@
 # Schedule reader eval
 
-Reads every test schedule in `schedules/` with Claude, compares each draft with
-the answer a person checked by hand, and prints scores. It calls the paid API
-(a few cents per schedule), so it is a separate program, not part of
+Reads every test schedule in `schedules/` with Claude or Gemini, compares each draft with
+the answer a person checked by hand, and prints scores. It calls the model's API
+(a few cents per schedule with Claude, free on Gemini's free tier), so it is a separate program, not part of
 `dotnet test`. The scorer itself (`Services/Import/Reader/DraftScorer.cs`) is
 unit tested for free in `BeThere.Tests/DraftScorerTests.cs`.
 
@@ -15,7 +15,12 @@ set -a; source ~/bethere/data/ai.env; set +a
 dotnet run --project backend/BeThere.Eval                       # every schedule, claude-opus-5-5, effort high
 dotnet run --project backend/BeThere.Eval -- --model claude-sonnet-5-5 --effort medium
 dotnet run --project backend/BeThere.Eval -- --case winter-showcase-photo
+dotnet run --project backend/BeThere.Eval -- --provider Gemini   # free tier, GEMINI_API_KEY
 ```
+
+Run both providers on the same schedules to compare them. The Gemini free tier
+lets Google use what you send, so only run it on sample schedules like the two
+synthetic ones here, never real heat sheets.
 
 Each run is saved in `results/DATE-MODEL-EFFORT/` (ignored by git, since real
 schedules hold real names): one draft per schedule and `summary.json` with the

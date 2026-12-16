@@ -16,6 +16,7 @@ namespace BeThere.Eval;
 ///   dotnet run --project backend/BeThere.Eval                 every schedule, default model
 ///   dotnet run --project backend/BeThere.Eval -- --model claude-sonnet-5-5 --effort medium
 ///   dotnet run --project backend/BeThere.Eval -- --case winter-showcase-photo
+///   dotnet run --project backend/BeThere.Eval -- --provider Gemini            free tier, sample schedules only
 ///   dotnet run --project backend/BeThere.Eval -- --rescore results/2027-01-05-1030-claude-opus-5-5
 ///
 /// Each run saves the model's drafts and a summary under results/ (not
@@ -32,6 +33,9 @@ public static class EvalRunner
         ["claude-opus-5-5"] = (4.00m, 20.00m),
         ["claude-sonnet-5-5"] = (2.00m, 10.00m),
         ["claude-haiku-5-5"] = (0.10m, 0.50m),
+        // Paid-tier Gemini prices through December 31, 2026; the free tier costs nothing.
+        ["gemini-3.8-flash"] = (0.75m, 3.75m),
+        ["gemini-3.5-flash-lite"] = (0.30m, 2.50m),
     };
 
     public static async Task<int> Main(string[] args)
@@ -58,31 +62,38 @@ public static class EvalRunner
         string? rescore = Arg("--rescore");
         var options = new ScheduleReaderOptions
         {
-            Model = Arg("--model") ?? new ScheduleReaderOptions().Model,
-            Effort = Arg("--effort") ?? new ScheduleReaderOptions().Effort,
+            Provider = Arg("--provider") ?? Environment.GetEnvironmentVariable("ScheduleReader__Provider") ?? ScheduleReaderOptions.Claude,
+            Model = Arg("--model") ?? Environment.GetEnvironmentVariable("ScheduleReader__Model"),
+            Effort = Arg("--effort") ?? Environment.GetEnvironmentVariable("ScheduleReader__Effort") ?? "high",
             ApiKey = Environment.GetEnvironmentVariable("ScheduleReader__ApiKey"),
         };
 
-        if (rescore == null && ClaudeScheduleReader.ApiKey(options) == null)
+        if (rescore == null && options.EffectiveApiKey() == null)
         {
-            Console.Error.WriteLine(
-                "No API key. Set ANTHROPIC_API_KEY (or load ~/bethere/data/ai.env), or use --rescore to score a saved run.");
+            Console.Error.WriteLine(options.IsGemini
+                ? "No API key. Set GEMINI_API_KEY (or load ~/bethere/data/ai.env), or use --rescore to score a saved run."
+                : "No API key. Set ANTHROPIC_API_KEY (or load ~/bethere/data/ai.env), or use --rescore to score a saved run.");
             return 1;
         }
+
+        IScheduleReader reader = options.IsGemini
+            ? new GeminiScheduleReader(Options.Create(options), NullLogger<GeminiScheduleReader>.Instance, new SimpleHttpClientFactory())
+            : new ClaudeScheduleReader(Options.Create(options), NullLogger<ClaudeScheduleReader>.Instance);
+        string model = options.EffectiveModel;
+        string runName = options.IsGemini ? model : $"{model}-{options.Effort}";
 
         string runFolder = rescore != null
             ? Path.GetFullPath(rescore, root)
             : Path.Combine(root, "results",
-                $"{DateTime.Now.ToString("yyyy-MM-dd-HHmm", CultureInfo.InvariantCulture)}-{options.Model}-{options.Effort}");
+                $"{DateTime.Now.ToString("yyyy-MM-dd-HHmm", CultureInfo.InvariantCulture)}-{runName}");
         Directory.CreateDirectory(runFolder);
 
-        var reader = new ClaudeScheduleReader(Options.Create(options), NullLogger<ClaudeScheduleReader>.Instance);
         var rows = new List<object>();
         long inputTokens = 0, outputTokens = 0;
 
         Console.WriteLine(rescore != null
             ? $"Scoring the saved run in {runFolder}"
-            : $"Reading {cases.Count} schedule(s) with {options.Model} at effort {options.Effort}. This calls the paid API.");
+            : $"Reading {cases.Count} schedule(s) with {reader.Name}{(options.IsGemini ? "" : $" at effort {options.Effort}")}. This calls the API{(options.IsGemini ? " (free tier: Google may use what you send)" : ", which costs money")}.");
         Console.WriteLine();
         Console.WriteLine($"{"Schedule",-28} {"Events",7} {"People",7} {"Entries",8} {"Fields",7} {"Overall",8} {"Secs",6}");
 
@@ -156,13 +167,14 @@ public static class EvalRunner
 
         if (rescore == null)
         {
-            string cost = Prices.TryGetValue(options.Model, out var price)
+            string cost = Prices.TryGetValue(model, out var price)
                 ? $"about ${(inputTokens * price.Input + outputTokens * price.Output) / 1_000_000m:0.000}"
                 : "unknown for this model";
             Console.WriteLine($"Tokens: {inputTokens:N0} in, {outputTokens:N0} out (thinking included). Cost: {cost}.");
             await File.WriteAllTextAsync(Path.Combine(runFolder, "summary.json"), JsonSerializer.Serialize(new
             {
-                options.Model,
+                options.Provider,
+                model,
                 options.Effort,
                 inputTokens,
                 outputTokens,
@@ -172,6 +184,11 @@ public static class EvalRunner
         }
 
         return 0;
+    }
+
+    private sealed class SimpleHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new() { Timeout = TimeSpan.FromMinutes(5) };
     }
 
     /// <summary>The BeThere.Eval folder, whether run with dotnet run or from bin/.</summary>

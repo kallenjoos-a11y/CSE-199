@@ -55,7 +55,7 @@ else
   echo "==> Keeping the existing web push keys in $push_env"
 fi
 
-# The Anthropic API key for reading paper schedules (docs/ai-schedule-reader.md).
+# The Claude or Gemini API key for reading paper schedules (docs/ai-schedule-reader.md).
 # Created empty and private; BeThere works without it, and the Import tab
 # says the reader is not set up until a key is added.
 ai_env="$install_root/data/ai.env"
@@ -65,9 +65,17 @@ if [ ! -f "$ai_env" ]; then
     umask 077
     {
       echo "# BeThere schedule reader. Keep this file private; do not commit it."
-      echo "# Paste your key after the = sign, then: sudo systemctl restart bethere"
+      echo "# Remove the # in front of ONE option and paste your key after the =,"
+      echo "# then: sudo systemctl restart bethere"
+      echo "#"
+      echo "# Claude (paid, for real schedules):"
       echo "# ANTHROPIC_API_KEY=sk-ant-..."
-      echo "# Optional: a cheaper model, or less thinking."
+      echo "#"
+      echo "# Gemini free tier (sample schedules only: Google may use what you send):"
+      echo "# ScheduleReader__Provider=Gemini"
+      echo "# GEMINI_API_KEY=..."
+      echo "#"
+      echo "# Optional: another model, or less thinking (Claude only)."
       echo "# ScheduleReader__Model=claude-sonnet-5-5"
       echo "# ScheduleReader__Effort=medium"
     } > "$ai_env"

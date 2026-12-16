@@ -36,16 +36,19 @@ builder.Services.AddScoped<ParticipantService>();
 builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<BeThere.Services.Import.MeetImportService>();
 
-// Reading paper schedules with Claude (Phase 5). Without an API key the
+// Reading paper schedules with Claude or Gemini (Phase 5). Without an API key the
 // Import tab says the feature is not set up; nothing else changes.
 builder.Services.Configure<ScheduleReaderOptions>(
     builder.Configuration.GetSection(ScheduleReaderOptions.SectionName));
+builder.Services.AddHttpClient(GeminiScheduleReader.HttpClientName, client =>
+    client.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddSingleton<IScheduleReader>(services =>
 {
-    var options = services
-        .GetRequiredService<Microsoft.Extensions.Options.IOptions<ScheduleReaderOptions>>();
-    return ClaudeScheduleReader.ApiKey(options.Value) == null
-        ? new UnavailableScheduleReader()
+    ScheduleReaderOptions options = services
+        .GetRequiredService<Microsoft.Extensions.Options.IOptions<ScheduleReaderOptions>>().Value;
+    if (options.EffectiveApiKey() == null) return new UnavailableScheduleReader();
+    return options.IsGemini
+        ? ActivatorUtilities.CreateInstance<GeminiScheduleReader>(services)
         : ActivatorUtilities.CreateInstance<ClaudeScheduleReader>(services);
 });
 
@@ -185,7 +188,7 @@ if (scheduleReader.IsAvailable)
 }
 else
 {
-    app.Logger.LogInformation("Schedule reader is off: no Anthropic API key (see docs/ai-schedule-reader.md).");
+    app.Logger.LogInformation("Schedule reader is off: no API key (see docs/ai-schedule-reader.md).");
 }
 
 app.Run();

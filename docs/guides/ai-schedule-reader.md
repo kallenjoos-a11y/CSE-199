@@ -55,6 +55,7 @@ can't do the job.
 | --- | --- |
 | `backend/BeThere/Services/Import/Reader/IScheduleReader.cs` | The interface every reader implements, the upload and result records, and `UnavailableScheduleReader` for when no key is set |
 | `.../Reader/ClaudeScheduleReader.cs` | The only file that talks to Anthropic: builds the request, streams the answer, turns errors into readable messages |
+| `.../Reader/GeminiScheduleReader.cs` | The same job with Google's Gemini API, over plain HTTP (chosen with `ScheduleReader__Provider=Gemini`) |
 | `.../Reader/SchedulePrompt.cs` | The instructions (system prompt), the meet facts, and the JSON schema the answer must follow |
 | `.../Reader/DraftCleaner.cs` | Checks and tidies the model's answer before anyone sees it |
 | `.../Reader/ScheduleReaderOptions.cs` | Settings: model, effort, max tokens, API key, file size |
@@ -245,8 +246,35 @@ That one seam gives three things:
    `FakeScheduleReader`, which returns a fixed JSON answer through the real
    `DraftCleaner`. The tests check the endpoint, file checks, cleaning and
    "nothing is saved" for free, in milliseconds.
-3. **Another model later.** A Gemini or local-model reader would be one more
-   class implementing the interface, plus a setting to choose it.
+3. **Another model.** `GeminiScheduleReader` is exactly that: one more class
+   implementing the interface, chosen by the `Provider` setting. It reuses
+   `SchedulePrompt` (same instructions, same schema) and `DraftCleaner`, so the
+   eval compares the two models fairly.
+
+### Claude and Gemini side by side
+
+Reading the two readers next to each other is a good way to see what is the
+same in every LLM API and what is just naming:
+
+| Idea | Claude (`ClaudeScheduleReader`) | Gemini (`GeminiScheduleReader`) |
+| --- | --- | --- |
+| How the code calls it | Anthropic's official C# SDK | Plain `HttpClient` and JSON (`generateContent` REST endpoint) |
+| Standing instructions | `System` | `systemInstruction` |
+| The file | image or document block, base64 | `inline_data` part, base64 |
+| Structured output | `OutputConfig.Format` with a JSON schema | `generationConfig.responseFormat.text.schema` |
+| Answer length cap | `MaxTokens` | `maxOutputTokens` |
+| Why it stopped | `stop_reason`: `end_turn`, `max_tokens`, `refusal` | `finishReason`: `STOP`, `MAX_TOKENS`, `SAFETY`... |
+| Thinking | Effort setting; thinking billed as output | On by default for current Flash models; `thoughtsTokenCount` |
+| Key | `x-api-key` (the SDK sends it) | `x-goog-api-key` header |
+
+An SDK saves you from writing request and response classes and handles
+retries and streaming; plain HTTP shows you exactly what goes over the wire.
+Both end in the same place: text that must match the schema, which then goes
+through `DraftCleaner`.
+
+Free is not free of trade-offs: on Gemini's free tier Google may use what you
+send to improve its products, so it's for sample schedules only (see the setup
+doc).
 
 The frontend has the same seam in demo mode: `demo/demoApi.js` answers the two
 reader endpoints with `demoScheduleReader.js`, so Vercel previews show the
@@ -307,6 +335,8 @@ fix an expected answer or change the scorer.
 
 ## 9. Cost and privacy choices
 
+- **Provider**: Gemini's free tier for testing on sample schedules; a paid
+  key (Claude by default) for real heat sheets, which hold minors' names.
 - **Model**: Opus 5.5 by default for the best reading of messy photos. A meet
   is set up once, so a few cents per read is small. Sonnet 5.5 halves that;
   the eval tells you whether it's good enough for your schedules.
@@ -352,7 +382,10 @@ fix an expected answer or change the scorer.
 6. **Show the cost.** Return `Usage` from the read endpoint and show
    "about 6 cents" under the reader notes in the preview. Where should the
    price table live so the backend and the eval share it?
-7. **Sketch a second reader.** Without calling any API, write
+7. **Compare providers.** Run the eval with `--provider Gemini` on the two
+   sample schedules, then (once you have a Claude key) without it. Which
+   mistakes does each make? Does one handle the crossed-out time better?
+8. **Sketch a third reader.** Without calling any API, write
    `OfflineScheduleReader : IScheduleReader` that returns a fixed draft, and
-   choose it in `Program.cs` with a setting. That's the whole recipe for adding
-   another model later.
+   choose it in `Program.cs` with `Provider=Offline`. Follow how
+   `GeminiScheduleReader` was added.

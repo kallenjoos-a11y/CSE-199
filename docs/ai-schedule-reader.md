@@ -1,8 +1,9 @@
-# Reading paper schedules with Claude: setup
+# Reading paper schedules with AI: setup
 
 The Import tab can turn a photo or PDF of a printed schedule or heat sheet into
-an import preview. The server sends the file to Claude (Anthropic's model) and
-gets back a draft in the same format a spreadsheet produces. Nothing is saved
+an import preview. The server sends the file to an AI model, Claude
+(Anthropic) or Gemini (Google), and gets back a draft in the same format a
+spreadsheet produces. Nothing is saved
 until an organizer checks the preview and presses **Import**.
 
 Without an API key, BeThere works as before and the Import tab says the reader
@@ -10,6 +11,46 @@ Without an API key, BeThere works as before and the Import tab says the reader
 show a sample schedule for any upload, so reviewers can try the flow for free.
 
 How it is built, and why: [guides/ai-schedule-reader.md](guides/ai-schedule-reader.md).
+
+## Which one to use
+
+| | Gemini free tier | Claude (paid) |
+| --- | --- | --- |
+| Cost | Free, within daily request limits | Cents per read; prepaid credit |
+| What happens to your uploads | Google may use them to improve its products, and people may review them | Not used for training by default |
+| Use it for | Testing with **sample** schedules, such as the ones in `backend/BeThere.Eval/schedules/` | Real heat sheets |
+
+Gemini's terms say not to send personal information to the free tier, and
+not to use the API in apps likely to be used by people under 18
+([terms](https://ai.google.dev/gemini-api/terms_preview),
+[pricing](https://aistudio.google.com/docs/pricing)). Real heat sheets list
+athletes' names, often minors', so keep them off the free tier. The plan:
+Gemini free for testing now, a paid key (Claude, or paid Gemini) before real
+meets.
+
+## Gemini: a free key for testing
+
+1. Go to <https://aistudio.google.com> and sign in with your Google account.
+   A student Gemini plan usually covers the Gemini app, not the API, but the
+   API's free tier works for any account that meets Google's terms.
+2. Choose **Get API key**, then **Create API key**. Copy it.
+3. On the laptop, open `~/bethere/data/ai.env` (see step 4 below for where it
+   comes from) and remove the `#` in front of these two lines, pasting your key:
+
+   ```
+   ScheduleReader__Provider=Gemini
+   GEMINI_API_KEY=your-key
+   ```
+
+4. `sudo systemctl restart bethere`. The log should say
+   `Schedule reader is on: Gemini (gemini-3.8-flash).`
+
+To try it without the laptop: `export ScheduleReader__Provider=Gemini
+GEMINI_API_KEY=your-key` and run the eval (section 6) with
+`--provider Gemini`. Free-tier limits are per day and per minute; when they run
+out the Import tab says "The free Gemini quota is used up for now".
+
+The rest of this page sets up Claude.
 
 ## 1. Make an Anthropic Console account
 
@@ -54,7 +95,7 @@ On your own computer you can also sign in without a key, with
 `ant auth login` (the Anthropic CLI). The BeThere server runs as a service,
 though, so it needs a key.
 
-## 4. Put the key on the laptop
+## 4. Put the key on the laptop (Claude or Gemini)
 
 `install-service.sh` (and `deploy.sh`, the first time it runs after this
 change) creates a private file, `~/bethere/data/ai.env`, that the service
@@ -71,7 +112,8 @@ Remove the `#` in front of `ANTHROPIC_API_KEY=` and paste your key after the
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-Save (Ctrl+O, Enter, Ctrl+X), then restart BeThere and check the log:
+(For Gemini, uncomment the two Gemini lines instead; see above.) Save
+(Ctrl+O, Enter, Ctrl+X), then restart BeThere and check the log:
 
 ```bash
 sudo systemctl restart bethere
@@ -124,7 +166,10 @@ adding your own schedules and comparing models.
 
 ## Privacy
 
-Uploaded files go to Anthropic's API to be read. Anthropic does not train
+With Gemini's free tier, uploads may be used by Google and read by reviewers
+(see "Which one to use"); use sample schedules only.
+
+With Claude, uploaded files go to Anthropic's API to be read. Anthropic does not train
 models on API data by default and keeps API inputs and outputs for a limited
 time (see <https://www.anthropic.com/legal/commercial-terms> and the privacy
 center). Schedules usually hold athletes' names and teams, which are on the

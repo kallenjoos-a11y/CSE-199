@@ -14,9 +14,6 @@ namespace BeThere.Services.Import.Reader;
 /// </summary>
 public class ClaudeScheduleReader : IScheduleReader
 {
-    // Photos (JPEG, PNG, GIF, WebP) go in as image blocks; PDFs as documents.
-    public const string PdfType = "application/pdf";
-
     private readonly ScheduleReaderOptions _options;
     private readonly ILogger<ClaudeScheduleReader> _logger;
     private readonly AnthropicClient _client;
@@ -27,18 +24,12 @@ public class ClaudeScheduleReader : IScheduleReader
     {
         _options = options.Value;
         _logger = logger;
-        _client = new AnthropicClient { ApiKey = ApiKey(_options) };
+        _client = new AnthropicClient { ApiKey = _options.EffectiveApiKey() };
     }
-
-    /// <summary>The configured key, or ANTHROPIC_API_KEY, or null.</summary>
-    public static string? ApiKey(ScheduleReaderOptions options) =>
-        !string.IsNullOrWhiteSpace(options.ApiKey)
-            ? options.ApiKey
-            : Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") is { Length: > 0 } key ? key : null;
 
     public bool IsAvailable => true;
 
-    public string Name => $"Claude ({_options.Model})";
+    public string Name => $"Claude ({_options.EffectiveModel})";
 
     public async Task<ScheduleReadResult> ReadAsync(
         ScheduleUpload upload,
@@ -46,7 +37,7 @@ public class ClaudeScheduleReader : IScheduleReader
         CancellationToken cancellationToken)
     {
         string data = Convert.ToBase64String(upload.Bytes);
-        BetaContentBlockParam file = upload.MediaType == PdfType
+        BetaContentBlockParam file = upload.MediaType == "application/pdf"
             ? new BetaRequestDocumentBlock { Source = new BetaBase64PdfSource { Data = data } }
             : new BetaImageBlockParam
             {
@@ -55,7 +46,7 @@ public class ClaudeScheduleReader : IScheduleReader
 
         var request = new MessageCreateParams
         {
-            Model = _options.Model,
+            Model = _options.EffectiveModel,
             MaxTokens = _options.MaxTokens,
             // Claude Opus 5.5 always thinks; effort sets how hard. Reading a
             // messy photo is worth "high".
@@ -130,7 +121,7 @@ public class ClaudeScheduleReader : IScheduleReader
 
         _logger.LogInformation(
             "Read {File} with {Model}: {Input} input and {Output} output tokens, stop reason {Stop}.",
-            upload.FileName, _options.Model, inputTokens, outputTokens, stop);
+            upload.FileName, _options.EffectiveModel, inputTokens, outputTokens, stop);
 
         if (stop == "refusal")
         {

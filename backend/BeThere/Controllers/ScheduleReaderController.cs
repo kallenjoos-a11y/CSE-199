@@ -113,7 +113,7 @@ public class ScheduleReaderController : ControllerBase
 
     public static string? Sniff(ReadOnlySpan<byte> head)
     {
-        if (head.StartsWith("%PDF"u8)) return ClaudeScheduleReader.PdfType;
+        if (head.StartsWith("%PDF"u8)) return "application/pdf";
         if (head.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF })) return "image/jpeg";
         if (head.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 })) return "image/png";
         if (head.StartsWith("GIF8"u8)) return "image/gif";
