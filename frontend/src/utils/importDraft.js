@@ -76,6 +76,69 @@ export function checkImportFile(file) {
   return null
 }
 
+// Photos and PDFs of paper schedules go to the schedule reader (Claude) on
+// the server instead. iPhones usually send JPEGs from the browser; a HEIC
+// file only arrives when it was saved to Files first.
+const SCHEDULE_FILE = /\.(jpe?g|png|gif|webp|pdf)$/
+const MAX_SCHEDULE_BYTES = 20_000_000
+
+export function isScheduleFile(file) {
+  const name = file.name.toLowerCase()
+  return SCHEDULE_FILE.test(name) || /\.(heic|heif)$/.test(name) ||
+    file.type === 'application/pdf' || file.type.startsWith('image/')
+}
+
+export function checkScheduleFile(file) {
+  const name = file.name.toLowerCase()
+  if (/\.(heic|heif)$/.test(name) || /hei[cf]/.test(file.type)) {
+    return `${file.name} is an iPhone HEIC photo. Export it as a JPEG (or set Camera > Formats to Most Compatible) and choose it again.`
+  }
+  if (!SCHEDULE_FILE.test(name) && file.type !== 'application/pdf' && !/^image\/(jpeg|png|gif|webp)$/.test(file.type)) {
+    return `${file.name} isn't a photo or PDF. Choose a JPEG, PNG or PDF of the schedule.`
+  }
+  if (file.size > MAX_SCHEDULE_BYTES) {
+    return `${file.name} is too big. Photos and PDFs can be up to 20 MB.`
+  }
+  return null
+}
+
+// What to tell the organizer while the reader works. People wait more
+// patiently when they can see something is happening and roughly how long.
+export function readingMessage(seconds) {
+  if (seconds < 15) return 'Reading your schedule. Most take 10 to 30 seconds.'
+  if (seconds < 45) return 'Still reading. Long schedules and messy photos take a bit longer.'
+  return 'Still working. The AI service is busy, so BeThere is trying again automatically.'
+}
+
+// The reader's answer, shaped like every other draft for the preview.
+export function draftFromReader(answer) {
+  const draft = answer?.draft ?? {}
+  return {
+    events: (draft.events ?? []).map((event) => ({
+      key: event.key,
+      name: event.name ?? '',
+      date: event.date ?? '',
+      start: event.start ?? '',
+      end: event.end ?? null,
+      location: event.location ?? '',
+      details: event.details ?? null,
+      warnings: event.warnings ?? [],
+    })),
+    people: (draft.people ?? []).map((person) => ({
+      key: person.key,
+      name: person.name ?? '',
+      team: person.team ?? null,
+      warnings: person.warnings ?? [],
+    })),
+    entries: (draft.entries ?? []).map((entry) => ({
+      personKey: entry.personKey,
+      eventKey: entry.eventKey,
+      details: entry.details ?? null,
+      warnings: entry.warnings ?? [],
+    })),
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Matching headers
 

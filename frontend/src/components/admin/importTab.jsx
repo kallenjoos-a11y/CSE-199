@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getMyMeets, importDraft } from '../../api/adminApi'
+import { getMyMeets, getScheduleReader, importDraft, readSchedule } from '../../api/adminApi'
 import { getEventsByMeet } from '../../api/meetApi'
 import {
   countProblems,
@@ -7,9 +7,14 @@ import {
   draftFromMeetEvents,
   draftFromSpreadsheet,
   checkImportFile,
+  checkScheduleFile,
+  draftFromReader,
+  isScheduleFile,
+  readingMessage,
   findDraftProblems,
 } from '../../utils/importDraft'
 import { fieldsAt } from '../../utils/adminForms'
+import { shrinkPhoto } from '../../utils/shrinkPhoto'
 
 function exampleHeaders(meet) {
   const details = (meet.detailFields ?? []).map((field) => field.label)
@@ -227,6 +232,69 @@ function DraftPreview({ meet, draft, setDraft, onImport, onDiscard, saving }) {
   )
 }
 
+// Phase 5: a photo or PDF of a paper schedule, read by Claude on the server.
+// The answer is only a draft; it goes to the same preview as a spreadsheet.
+function ReadingStatus() {
+  const [seconds, setSeconds] = useState(0)
+
+  useEffect(() => {
+    const started = Date.now()
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="import-reading" role="status">
+      <span className="import-reading__spinner" aria-hidden="true" />
+      <span>{readingMessage(seconds)}</span>
+      <span className="import-reading__time" aria-hidden="true">
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      </span>
+    </div>
+  )
+}
+
+function ReadPaperSchedule({ meet, reader, reading, error, onFile }) {
+  if (reader === null) return null
+
+  return (
+    <div className="admin-card admin-card--plain import-paper" aria-label="Read a paper schedule">
+      <h3 className="admin-section-heading">Read a paper schedule</h3>
+      {reader.available ? (
+        <>
+          <p className="admin-muted">
+            Upload a photo or PDF of the printed schedule or heat sheet. {reader.name} reads it into
+            a preview for {meet.name}; check every row before you import.
+          </p>
+          <div className="import-file">
+            <label className={`admin-button import-file__button${reading ? ' is-disabled' : ''}`}>
+              {reading ? 'Reading the schedule…' : 'Choose a photo or PDF'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.heic,.heif"
+                className="sr-only"
+                disabled={reading}
+                onChange={(event) => {
+                  onFile(event.target.files?.[0])
+                  event.target.value = ''
+                }}
+              />
+            </label>
+            {!reading && <span className="admin-muted">or drop it on the box below</span>}
+          </div>
+          {reading && <ReadingStatus />}
+        </>
+      ) : (
+        <p className="admin-muted">
+          Reading paper schedules isn't set up on this server yet. The server needs a Claude or Gemini API
+          key; see docs/ai-schedule-reader.md. Spreadsheets and copying a meet still work.
+        </p>
+      )}
+      {error && <p className="admin-error" role="alert">{error}</p>}
+    </div>
+  )
+}
+
 function CopyFromMeet({ meet, onDraft }) {
   const [meets, setMeets] = useState(null)
   const [sourceId, setSourceId] = useState('')
@@ -297,11 +365,30 @@ function ImportTab({ data, reload }) {
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
   const [dragging, setDragging] = useState(false)
+  const [reader, setReader] = useState(null)
+  const [reading, setReading] = useState(false)
+  const [paperError, setPaperError] = useState('')
+  const [notes, setNotes] = useState([])
   const headers = useMemo(() => exampleHeaders(meet), [meet])
 
-  function showDraft(next, ignoredColumns = []) {
+  useEffect(() => {
+    let cancelled = false
+    getScheduleReader(meet.id)
+      .then((status) => {
+        if (!cancelled) setReader(status)
+      })
+      .catch(() => {
+        if (!cancelled) setReader({ available: false, name: '' })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [meet.id])
+
+  function showDraft(next, ignoredColumns = [], readerNotes = []) {
     setDraft(next)
     setIgnored(ignoredColumns)
+    setNotes(readerNotes)
     setResult(null)
     setSaveError('')
   }
@@ -318,9 +405,39 @@ function ImportTab({ data, reload }) {
   }
 
   // A chosen or dropped file goes through the same reader as pasted text.
+  async function handlePaper(file) {
+    if (!file) return
+    setPaperError('')
+    if (!isScheduleFile(file)) {
+      setPaperError(checkScheduleFile(file))
+      return
+    }
+    setReading(true)
+    try {
+      // Big phone photos are shrunk (and HEIC converted, where the browser
+      // can) before the checks, so they upload fast and pass the size limit.
+      const photo = await shrinkPhoto(file).catch(() => file)
+      const problem = checkScheduleFile(photo)
+      if (problem) {
+        setPaperError(problem)
+        return
+      }
+      const answer = await readSchedule(meet.id, photo)
+      showDraft(draftFromReader(answer), [], [`Read by ${answer.readBy}. Check every row against the paper before importing.`, ...answer.notes])
+    } catch (paperProblem) {
+      setPaperError(paperProblem.message)
+    } finally {
+      setReading(false)
+    }
+  }
+
   async function handleFile(file) {
     if (!file) return
     setReadError('')
+    if (reader?.available && isScheduleFile(file)) {
+      handlePaper(file)
+      return
+    }
     const problem = checkImportFile(file)
     if (problem) {
       setReadError(problem)
@@ -366,6 +483,13 @@ function ImportTab({ data, reload }) {
 
       {draft === null ? (
         <>
+          <ReadPaperSchedule
+            meet={meet}
+            reader={reader}
+            reading={reading}
+            error={paperError}
+            onFile={handlePaper}
+          />
           <form
             className={`admin-card admin-card--plain admin-form import-drop${dragging ? ' is-dragging' : ''}`}
             onSubmit={handleRead}
@@ -423,6 +547,11 @@ function ImportTab({ data, reload }) {
         </>
       ) : (
         <>
+          {notes.length > 0 && (
+            <ul className="admin-note import-reader-notes" aria-label="Notes from the schedule reader">
+              {notes.map((note) => <li key={note}>{note}</li>)}
+            </ul>
+          )}
           {ignored.length > 0 && (
             <p className="admin-muted">Columns not used: {ignored.join(', ')}.</p>
           )}

@@ -55,6 +55,34 @@ else
   echo "==> Keeping the existing web push keys in $push_env"
 fi
 
+# The Claude or Gemini API key for reading paper schedules (docs/ai-schedule-reader.md).
+# Created empty and private; BeThere works without it, and the Import tab
+# says the reader is not set up until a key is added.
+ai_env="$install_root/data/ai.env"
+if [ ! -f "$ai_env" ]; then
+  echo "==> Creating $ai_env (add your Anthropic API key there to read paper schedules)"
+  (
+    umask 077
+    {
+      echo "# BeThere schedule reader. Keep this file private; do not commit it."
+      echo "# Remove the # in front of ONE option and paste your key after the =,"
+      echo "# then: sudo systemctl restart bethere"
+      echo "#"
+      echo "# Claude (paid, for real schedules):"
+      echo "# ANTHROPIC_API_KEY=sk-ant-..."
+      echo "#"
+      echo "# Gemini free tier (sample schedules only: Google may use what you send):"
+      echo "# ScheduleReader__Provider=Gemini"
+      echo "# GEMINI_API_KEY=..."
+      echo "#"
+      echo "# Optional: another model, or a thinking level (low, medium, high)."
+      echo "# Defaults: Claude high, Gemini low (faster)."
+      echo "# ScheduleReader__Model=claude-sonnet-5-5"
+      echo "# ScheduleReader__Effort=medium"
+    } > "$ai_env"
+  )
+fi
+
 echo "==> Writing /etc/systemd/system/bethere.service (you may be asked for your password)"
 sudo tee /etc/systemd/system/bethere.service >/dev/null <<UNIT
 [Unit]
@@ -74,6 +102,7 @@ Environment="ConnectionStrings__MeetDatabase=Data Source=$install_root/data/beth
 Environment=SeedDemoData=true
 Environment=DOTNET_NOLOGO=1
 EnvironmentFile=-$push_env
+EnvironmentFile=-$ai_env
 
 [Install]
 WantedBy=multi-user.target

@@ -1,5 +1,6 @@
 import { buildDemoMeets, DEMO_SPORTS } from './demoData.js'
 import { handleDemoWrite } from './demoAdmin.js'
+import { demoReadSchedule } from './demoScheduleReader.js'
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -38,7 +39,12 @@ function readSavedMeets(storage) {
  * so a preview deployment works without a running .NET backend.
  * Every other request goes to the real network as usual.
  */
-export function createDemoFetch(realFetch, now = new Date(), storage = window.sessionStorage) {
+export function createDemoFetch(
+  realFetch,
+  now = new Date(),
+  storage = window.sessionStorage,
+  { readerDelayMs = 1500 } = {}
+) {
   const meets = readSavedMeets(storage) ?? buildDemoMeets(now)
   const isSignedIn = () => storage.getItem(SIGNED_IN_KEY) === 'true'
   // Drafts are hidden from spectators, as on the real server.
@@ -89,6 +95,20 @@ export function createDemoFetch(realFetch, now = new Date(), storage = window.se
 
     if (url.pathname === '/bt/sports') {
       return jsonResponse(DEMO_SPORTS)
+    }
+
+    // Reading a paper schedule: a canned answer, after a pause like the real one.
+    const readerMatch = url.pathname.match(/^\/bt\/meet\/(\d+)\/import\/(reader|read)$/)
+    if (readerMatch) {
+      if (!isSignedIn()) return new Response(null, { status: 401 })
+      const demo = meets.find((item) => item.meet.id === Number(readerMatch[1]))
+      if (!demo) return new Response(null, { status: 404 })
+      if (readerMatch[2] === 'reader') {
+        return jsonResponse({ available: true, name: 'Demo reader (no AI call)' })
+      }
+      const file = init?.body instanceof FormData ? init.body.get('file') : null
+      if (readerDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, readerDelayMs))
+      return jsonResponse(demoReadSchedule(demo.meet, file?.name))
     }
 
     if (method !== 'GET' && url.pathname.startsWith('/bt/meet')) {

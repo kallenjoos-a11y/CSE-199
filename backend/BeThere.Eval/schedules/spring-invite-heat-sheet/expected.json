@@ -1,0 +1,28 @@
+{
+  "events": [
+    { "key": "e1", "name": "Girls 100 Meter Dash", "date": "2027-04-10", "start": "09:00", "end": null, "location": "Main Track", "details": { "heat": 1 } },
+    { "key": "e2", "name": "Boys 110 Meter Hurdles", "date": "2027-04-10", "start": "09:40", "end": null, "location": "Main Track", "details": { "heat": 1 } },
+    { "key": "e3", "name": "Girls Long Jump", "date": "2027-04-10", "start": "10:30", "end": "12:00", "location": "Jump Pit B", "details": null },
+    { "key": "e4", "name": "Boys 1600 Meter Run", "date": "2027-04-11", "start": "13:15", "end": null, "location": "Main Track", "details": { "heat": 2 } }
+  ],
+  "people": [
+    { "key": "p1", "name": "Ava Thompson", "team": "Ridgeview HS" },
+    { "key": "p2", "name": "Priya Natarajan", "team": "Lakeside HS" },
+    { "key": "p3", "name": "Hannah Osei", "team": "Pine Valley HS" },
+    { "key": "p4", "name": "Jonah Ellis", "team": "Ridgeview HS" },
+    { "key": "p5", "name": "Marcus Bell", "team": "Lakeside HS" },
+    { "key": "p6", "name": "Lucia Romero", "team": "Pine Valley HS" },
+    { "key": "p7", "name": "Samuel Okafor", "team": "Lakeside HS" }
+  ],
+  "entries": [
+    { "personKey": "p1", "eventKey": "e1", "details": { "lane": 3 } },
+    { "personKey": "p2", "eventKey": "e1", "details": { "lane": 4 } },
+    { "personKey": "p3", "eventKey": "e1", "details": { "lane": 5 } },
+    { "personKey": "p4", "eventKey": "e2", "details": { "lane": 2 } },
+    { "personKey": "p5", "eventKey": "e2", "details": { "lane": 6 } },
+    { "personKey": "p1", "eventKey": "e3", "details": null },
+    { "personKey": "p6", "eventKey": "e3", "details": null },
+    { "personKey": "p4", "eventKey": "e4", "details": { "lane": 1 } },
+    { "personKey": "p7", "eventKey": "e4", "details": { "lane": 7 } }
+  ]
+}

@@ -26,6 +26,7 @@ You only do Parts 1 to 6 once. After that, [Part 7](#part-7-updating-after-you-m
 | The built, running app | `~/bethere/app` (replaced on every update) |
 | The database | `~/bethere/data/bethere.db` (kept across updates) |
 | The web push keys | `~/bethere/data/push.env` (private, created once by `install-service.sh`) |
+| The Anthropic API key for reading paper schedules | `~/bethere/data/ai.env` (private, created empty by `install-service.sh`; see [ai-schedule-reader.md](ai-schedule-reader.md)) |
 | The service definition | `/etc/systemd/system/bethere.service` |
 
 `~` means your home folder, for example `/home/kallen`.

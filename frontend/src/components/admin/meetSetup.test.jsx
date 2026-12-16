@@ -18,7 +18,7 @@ function memoryStorage() {
 let demoFetch
 
 beforeEach(() => {
-  demoFetch = createDemoFetch(vi.fn(), new Date('2026-12-08T15:00:00Z'), memoryStorage())
+  demoFetch = createDemoFetch(vi.fn(), new Date('2026-12-08T15:00:00Z'), memoryStorage(), { readerDelayMs: 0 })
   vi.stubGlobal('fetch', demoFetch)
 })
 
@@ -273,6 +273,25 @@ describe('importing', () => {
 })
 
 describe('importing a file', () => {
+  it('reads a photo of a paper schedule into the preview, with the reader notes', async () => {
+    const user = userEvent.setup()
+    await createSpringMeet(user)
+    await user.click(screen.getByRole('link', { name: 'Import' }))
+
+    const photo = new File(['fake'], 'heat-sheet.jpg', { type: 'image/jpeg' })
+    await user.upload(await screen.findByLabelText('Choose a photo or PDF'), photo)
+
+    const preview = await screen.findByRole('region', { name: 'Import preview' })
+    expect(within(preview).getByText(/3 events, 4 people, 6 entries/)).toBeInTheDocument()
+    expect(within(preview).getByText('Start time is smudged; read as 10:15.')).toBeInTheDocument()
+    const notes = screen.getByRole('list', { name: 'Notes from the schedule reader' })
+    expect(within(notes).getByText(/Read by Demo reader/)).toBeInTheDocument()
+
+    await user.click(within(preview).getByRole('button', { name: 'Import' }))
+    expect(await screen.findByText(/Imported 3 events, 4 people and 6 entries\./)).toBeInTheDocument()
+  })
+
+
   it('reads a chosen CSV file straight into the preview', async () => {
     const user = userEvent.setup()
     await createSpringMeet(user)
