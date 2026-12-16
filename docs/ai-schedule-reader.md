@@ -140,16 +140,28 @@ reading of messy photos.
 
 ## 5. Running it on your development machine
 
-`dotnet run` reads the same settings from environment variables:
+On your own computer (`./scripts/start-dev.sh`, or `dotnet run` in VS Code),
+there is no `ai.env`. Store the key with .NET user secrets instead: they live
+in your user profile, outside the repository, and the app reads them
+automatically in Development. From the repository root:
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-./scripts/start-dev.sh
+cd backend/BeThere
+dotnet user-secrets set "ScheduleReader:Provider" "Gemini"
+dotnet user-secrets set "ScheduleReader:ApiKey" "your-gemini-key"
+dotnet user-secrets list      # check
 ```
 
-To keep the key out of your shell history, put the `export` line in a private
-file outside the repository (for example `~/.bethere-ai.env`, `chmod 600`) and
-run `source ~/.bethere-ai.env` before starting.
+(For Claude, skip the Provider line and set your `sk-ant-...` key.) Start the
+app; the backend log should say `Schedule reader is on: Gemini (gemini-3.8-flash).`
+`dotnet user-secrets remove "ScheduleReader:ApiKey"` takes the key away again.
+
+The eval reads environment variables instead, in the same terminal:
+
+```bash
+export GEMINI_API_KEY=your-gemini-key            # PowerShell: $env:GEMINI_API_KEY="your-gemini-key"
+dotnet run --project backend/BeThere.Eval -- --provider Gemini
+```
 
 ## 6. Measuring how well it reads (the eval)
 

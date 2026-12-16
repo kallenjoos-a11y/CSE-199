@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Lets `dotnet user-secrets set` keep API keys for local development
+         outside the repository (docs/ai-schedule-reader.md). -->
+    <UserSecretsId>bethere-api-7d2c41</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
