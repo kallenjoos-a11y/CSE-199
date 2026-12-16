@@ -265,7 +265,8 @@ same in every LLM API and what is just naming:
 | Structured output | `OutputConfig.Format` with a JSON schema | `generationConfig.responseFormat.text.schema` |
 | Answer length cap | `MaxTokens` | `maxOutputTokens` |
 | Why it stopped | `stop_reason`: `end_turn`, `max_tokens`, `refusal` | `finishReason`: `STOP`, `MAX_TOKENS`, `SAFETY`... |
-| Thinking | Effort setting; thinking billed as output | On by default for current Flash models; `thoughtsTokenCount` |
+| Thinking | `OutputConfig.Effort` (default `high` here); billed as output | `thinkingConfig.thinkingLevel` (default `low` here); `thoughtsTokenCount` |
+| Busy server | The SDK retries overloaded requests itself | Our own retry loop with growing waits (`RetryDelays`) |
 | Key | `x-api-key` (the SDK sends it) | `x-goog-api-key` header |
 
 An SDK saves you from writing request and response classes and handles

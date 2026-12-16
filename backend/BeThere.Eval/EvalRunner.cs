@@ -64,7 +64,7 @@ public static class EvalRunner
         {
             Provider = Arg("--provider") ?? Environment.GetEnvironmentVariable("ScheduleReader__Provider") ?? ScheduleReaderOptions.Claude,
             Model = Arg("--model") ?? Environment.GetEnvironmentVariable("ScheduleReader__Model"),
-            Effort = Arg("--effort") ?? Environment.GetEnvironmentVariable("ScheduleReader__Effort") ?? "high",
+            Effort = Arg("--effort") ?? Environment.GetEnvironmentVariable("ScheduleReader__Effort"),
             ApiKey = Environment.GetEnvironmentVariable("ScheduleReader__ApiKey"),
         };
 
@@ -80,7 +80,7 @@ public static class EvalRunner
             ? new GeminiScheduleReader(Options.Create(options), NullLogger<GeminiScheduleReader>.Instance, new SimpleHttpClientFactory())
             : new ClaudeScheduleReader(Options.Create(options), NullLogger<ClaudeScheduleReader>.Instance);
         string model = options.EffectiveModel;
-        string runName = options.IsGemini ? model : $"{model}-{options.Effort}";
+        string runName = $"{model}-{options.EffectiveEffort}";
 
         string runFolder = rescore != null
             ? Path.GetFullPath(rescore, root)
@@ -93,7 +93,7 @@ public static class EvalRunner
 
         Console.WriteLine(rescore != null
             ? $"Scoring the saved run in {runFolder}"
-            : $"Reading {cases.Count} schedule(s) with {reader.Name}{(options.IsGemini ? "" : $" at effort {options.Effort}")}. This calls the API{(options.IsGemini ? " (free tier: Google may use what you send)" : ", which costs money")}.");
+            : $"Reading {cases.Count} schedule(s) with {reader.Name} at thinking level {options.EffectiveEffort}. This calls the API{(options.IsGemini ? " (free tier: Google may use what you send)" : ", which costs money")}.");
         Console.WriteLine();
         Console.WriteLine($"{"Schedule",-28} {"Events",7} {"People",7} {"Entries",8} {"Fields",7} {"Overall",8} {"Secs",6}");
 
@@ -175,7 +175,7 @@ public static class EvalRunner
             {
                 options.Provider,
                 model,
-                options.Effort,
+                Effort = options.EffectiveEffort,
                 inputTokens,
                 outputTokens,
                 schedules = rows,

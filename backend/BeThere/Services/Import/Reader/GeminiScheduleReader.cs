@@ -36,6 +36,18 @@ public class GeminiScheduleReader : IScheduleReader
         _http = httpClientFactory.CreateClient(HttpClientName);
     }
 
+    /// <summary>
+    /// How long to wait before each retry when Gemini is busy. Three retries,
+    /// about 20 seconds in all. Tests set this to zero.
+    /// </summary>
+    public static IReadOnlyList<TimeSpan> RetryDelays { get; set; } =
+        new[] { TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(12) };
+
+    /// <summary>Errors that usually pass in seconds: overloaded or briefly down.</summary>
+    public static bool IsTemporary(HttpStatusCode status) =>
+        status is HttpStatusCode.InternalServerError or HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+
     public bool IsAvailable => true;
 
     public string Name => $"Gemini ({_options.EffectiveModel})";
@@ -47,40 +59,77 @@ public class GeminiScheduleReader : IScheduleReader
     {
         JsonObject body = BuildRequest(upload, meet, _options);
 
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post, $"{Endpoint}{Uri.EscapeDataString(_options.EffectiveModel)}:generateContent")
-        {
-            Content = JsonContent.Create(body),
-        };
-        request.Headers.Add("x-goog-api-key", _options.EffectiveApiKey());
+        string url = $"{Endpoint}{Uri.EscapeDataString(_options.EffectiveModel)}:generateContent";
+        string json = body.ToJsonString();
 
-        JsonNode? response;
-        try
+        JsonNode? response = null;
+        for (int attempt = 1; ; attempt++)
         {
-            using HttpResponseMessage reply = await _http.SendAsync(request, cancellationToken);
-            if (!reply.IsSuccessStatusCode)
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
             {
-                string detail = await reply.Content.ReadAsStringAsync(cancellationToken);
-                _logger.LogError("Gemini answered {Status}: {Detail}", (int)reply.StatusCode, detail);
-                throw new ScheduleReadException(reply.StatusCode switch
+                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            };
+            request.Headers.Add("x-goog-api-key", _options.EffectiveApiKey());
+
+            HttpStatusCode? status = null;
+            string detail = string.Empty;
+            try
+            {
+                using HttpResponseMessage reply = await _http.SendAsync(request, cancellationToken);
+                if (reply.IsSuccessStatusCode)
                 {
-                    HttpStatusCode.TooManyRequests =>
-                        "The free Gemini quota is used up for now. Try again in a minute, or tomorrow.",
-                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
-                        "The schedule reader's API key was rejected. Check the key in the server settings.",
-                    HttpStatusCode.BadRequest when detail.Contains("API_KEY_INVALID") =>
-                        "The schedule reader's API key was rejected. Check the key in the server settings.",
-                    _ => "The schedule couldn't be read right now. Try again, or paste it as a spreadsheet instead.",
-                });
+                    response = await reply.Content.ReadFromJsonAsync<JsonNode>(cancellationToken);
+                    break;
+                }
+                status = reply.StatusCode;
+                detail = await reply.Content.ReadAsStringAsync(cancellationToken);
             }
-            response = await reply.Content.ReadFromJsonAsync<JsonNode>(cancellationToken);
-        }
-        catch (Exception exception) when (
-            exception is not ScheduleReadException && !cancellationToken.IsCancellationRequested)
-        {
-            _logger.LogError(exception, "Reading a schedule with Gemini failed.");
-            throw new ScheduleReadException(
-                "The schedule couldn't be read right now. Try again, or paste it as a spreadsheet instead.", exception);
+            catch (JsonException exception)
+            {
+                _logger.LogError(exception, "Gemini's answer was not JSON.");
+                throw new ScheduleReadException(
+                    "The schedule couldn't be read right now. Try again, or paste it as a spreadsheet instead.", exception);
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException or TaskCanceledException &&
+                !cancellationToken.IsCancellationRequested)
+            {
+                // A dropped connection or a timeout: worth another try too.
+                _logger.LogWarning(exception, "Gemini request {Attempt} failed.", attempt);
+            }
+
+            // "High demand" (503) and other server hiccups usually pass in
+            // seconds, so wait a little longer each time and try again.
+            bool worthRetrying = status is null || IsTemporary(status.Value);
+            if (worthRetrying && attempt <= RetryDelays.Count)
+            {
+                TimeSpan wait = RetryDelays[attempt - 1];
+                _logger.LogWarning(
+                    "Gemini answered {Status} on try {Attempt}; trying again in {Seconds} seconds.",
+                    status is null ? "no response" : (int)status.Value, attempt, wait.TotalSeconds);
+                await Task.Delay(wait, cancellationToken);
+                continue;
+            }
+
+            if (status is null)
+            {
+                throw new ScheduleReadException(
+                    "The schedule couldn't be read right now. Try again, or paste it as a spreadsheet instead.");
+            }
+
+            _logger.LogError("Gemini answered {Status}: {Detail}", (int)status.Value, detail);
+            throw new ScheduleReadException(status.Value switch
+            {
+                HttpStatusCode.TooManyRequests =>
+                    "The free Gemini quota is used up for now. Try again in a minute, or tomorrow.",
+                HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
+                    "The schedule reader's API key was rejected. Check the key in the server settings.",
+                HttpStatusCode.BadRequest when detail.Contains("API_KEY_INVALID") =>
+                    "The schedule reader's API key was rejected. Check the key in the server settings.",
+                _ when IsTemporary(status.Value) =>
+                    "Gemini is very busy right now and didn't answer after a few tries. Wait a minute and try again.",
+                _ => "The schedule couldn't be read right now. Try again, or paste it as a spreadsheet instead.",
+            });
         }
 
         (string answer, string? finish, ReadUsage usage) = ReadResponse(response);
@@ -130,6 +179,8 @@ public class GeminiScheduleReader : IScheduleReader
             ["generationConfig"] = new JsonObject
             {
                 ["maxOutputTokens"] = options.MaxTokens,
+                // Less thinking answers sooner; "low" by default for Gemini.
+                ["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = options.EffectiveEffort },
                 // Structured output: the answer must match the schema.
                 ["responseFormat"] = new JsonObject
                 {

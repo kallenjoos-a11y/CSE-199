@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using BeThere.Services.Import.Reader;
 using MeetM.Models;
@@ -64,9 +65,103 @@ public class GeminiScheduleReaderTests
     }
 
     [Theory]
+    [InlineData("Claude", null, "high")]
+    [InlineData("Gemini", null, "low")]
+    [InlineData("Gemini", "Medium", "medium")]
+    public void Options_PickTheProvidersDefaultThinkingLevel(string provider, string? effort, string expected) =>
+        Assert.Equal(expected, new ScheduleReaderOptions { Provider = provider, Effort = effort }.EffectiveEffort);
+
+    [Theory]
     [InlineData("Claude", null, "claude-opus-5-5")]
     [InlineData("gemini", null, "gemini-3.8-flash")]
     [InlineData("Gemini", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite")]
     public void Options_PickTheProvidersDefaultModel(string provider, string? model, string expected) =>
         Assert.Equal(expected, new ScheduleReaderOptions { Provider = provider, Model = model }.EffectiveModel);
+}
+
+// Retries when Gemini is busy, against a fake HTTP server.
+[Collection("GeminiRetries")]
+public class GeminiRetryTests : IDisposable
+{
+    private readonly IReadOnlyList<TimeSpan> _savedDelays = GeminiScheduleReader.RetryDelays;
+
+    public GeminiRetryTests() =>
+        GeminiScheduleReader.RetryDelays = new[] { TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero };
+
+    public void Dispose() => GeminiScheduleReader.RetryDelays = _savedDelays;
+
+    private const string Answer = """
+        {"candidates":[{"content":{"parts":[{"text":"{\"events\":[],\"people\":[{\"key\":\"p1\",\"name\":\"Ava Thompson\",\"team\":null,\"warnings\":[]}],\"entries\":[],\"notes\":[]}"}]},"finishReason":"STOP"}],
+         "usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":5}}
+        """;
+
+    private sealed class ScriptedHandler(params HttpStatusCode[] statuses) : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+        public string? LastBody { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            LastBody = await request.Content!.ReadAsStringAsync(cancellationToken);
+            HttpStatusCode status = statuses[Math.Min(Calls, statuses.Length - 1)];
+            Calls++;
+            return new HttpResponseMessage(status)
+            {
+                Content = new StringContent(status == HttpStatusCode.OK ? Answer : """{"error":{"code":503,"status":"UNAVAILABLE"}}"""),
+            };
+        }
+    }
+
+    private sealed class Factory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
+    }
+
+    private static GeminiScheduleReader Reader(ScriptedHandler handler) => new(
+        Microsoft.Extensions.Options.Options.Create(new ScheduleReaderOptions { Provider = "Gemini", ApiKey = "test" }),
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<GeminiScheduleReader>.Instance,
+        new Factory(handler));
+
+    private static readonly ScheduleUpload Photo = new(new byte[] { 0xFF, 0xD8, 0xFF }, "image/jpeg", "photo.jpg");
+
+    private static readonly Meet Meet = new()
+    {
+        Name = "Spring Invite", Location = "Pine Field", StartDate = new DateOnly(2027, 4, 10),
+        EndDate = new DateOnly(2027, 4, 10), TimeZoneId = "America/Denver", Sport = "track",
+    };
+
+    [Fact]
+    public async Task Read_TriesAgainWhenGeminiIsBusy()
+    {
+        var handler = new ScriptedHandler(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK);
+
+        ScheduleReadResult result = await Reader(handler).ReadAsync(Photo, Meet, CancellationToken.None);
+
+        Assert.Equal(3, handler.Calls);
+        Assert.Equal("Ava Thompson", result.Draft.People.Single().Name);
+        Assert.Contains("\"thinkingLevel\":\"low\"", handler.LastBody);
+    }
+
+    [Fact]
+    public async Task Read_GivesUpWithAPlainMessageAfterFourTries()
+    {
+        var handler = new ScriptedHandler(HttpStatusCode.ServiceUnavailable);
+
+        var error = await Assert.ThrowsAsync<ScheduleReadException>(
+            () => Reader(handler).ReadAsync(Photo, Meet, CancellationToken.None));
+
+        Assert.Equal(4, handler.Calls);
+        Assert.Contains("very busy", error.Message);
+    }
+
+    [Fact]
+    public async Task Read_DoesNotRetryARejectedKey()
+    {
+        var handler = new ScriptedHandler(HttpStatusCode.Forbidden);
+
+        await Assert.ThrowsAsync<ScheduleReadException>(
+            () => Reader(handler).ReadAsync(Photo, Meet, CancellationToken.None));
+
+        Assert.Equal(1, handler.Calls);
+    }
 }

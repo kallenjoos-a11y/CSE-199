@@ -597,3 +597,39 @@
 .import-reader-notes { padding-left: calc(var(--space-4) + 1rem); }
 .import-reader-notes li + li { margin-top: var(--space-1); }
 .import-paper p { margin-top: var(--space-2); }
+
+/* While the schedule reader works: a spinner, a message and the time so far. */
+.import-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-coral-soft);
+  color: var(--color-navy);
+}
+
+.import-reading__spinner {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(0, 0, 0, 0.12);
+  border-top-color: var(--color-coral);
+  border-radius: 50%;
+  animation: import-spin 0.8s linear infinite;
+}
+
+.import-reading__time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+@keyframes import-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-reading__spinner { animation-duration: 2.4s; }
+}

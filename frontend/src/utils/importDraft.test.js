@@ -4,6 +4,7 @@ import {
   checkScheduleFile,
   draftFromReader,
   isScheduleFile,
+  readingMessage,
   draftForApi,
   draftFromMeetEvents,
   draftFromSpreadsheet,
@@ -207,5 +208,13 @@ describe('paper schedule files', () => {
     expect(draft.people[0]).toEqual({ key: 'p1', name: 'Ava Thompson', team: null, warnings: [] })
     expect(findDraftProblems(draft)).toEqual({})
     expect(draftForApi(draft).entries[0]).toEqual({ personKey: 'p1', eventKey: 'e1', details: { lane: 3 } })
+  })
+})
+
+describe('reading status', () => {
+  it('reassures the organizer the longer the reader takes', () => {
+    expect(readingMessage(3)).toMatch(/10 to 30 seconds/)
+    expect(readingMessage(20)).toMatch(/^Still reading/)
+    expect(readingMessage(60)).toMatch(/trying again automatically/)
   })
 })

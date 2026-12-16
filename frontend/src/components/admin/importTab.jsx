@@ -10,6 +10,7 @@ import {
   checkScheduleFile,
   draftFromReader,
   isScheduleFile,
+  readingMessage,
   findDraftProblems,
 } from '../../utils/importDraft'
 import { fieldsAt } from '../../utils/adminForms'
@@ -233,6 +234,26 @@ function DraftPreview({ meet, draft, setDraft, onImport, onDiscard, saving }) {
 
 // Phase 5: a photo or PDF of a paper schedule, read by Claude on the server.
 // The answer is only a draft; it goes to the same preview as a spreadsheet.
+function ReadingStatus() {
+  const [seconds, setSeconds] = useState(0)
+
+  useEffect(() => {
+    const started = Date.now()
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="import-reading" role="status">
+      <span className="import-reading__spinner" aria-hidden="true" />
+      <span>{readingMessage(seconds)}</span>
+      <span className="import-reading__time" aria-hidden="true">
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      </span>
+    </div>
+  )
+}
+
 function ReadPaperSchedule({ meet, reader, reading, error, onFile }) {
   if (reader === null) return null
 
@@ -259,10 +280,9 @@ function ReadPaperSchedule({ meet, reader, reading, error, onFile }) {
                 }}
               />
             </label>
-            <span className="admin-muted" role="status">
-              {reading ? 'This can take a minute for a long schedule.' : 'or drop it on the box below'}
-            </span>
+            {!reading && <span className="admin-muted">or drop it on the box below</span>}
           </div>
+          {reading && <ReadingStatus />}
         </>
       ) : (
         <p className="admin-muted">

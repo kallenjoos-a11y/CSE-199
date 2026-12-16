@@ -52,7 +52,7 @@ public class ClaudeScheduleReader : IScheduleReader
             // messy photo is worth "high".
             OutputConfig = new BetaOutputConfig
             {
-                Effort = _options.Effort,
+                Effort = _options.EffectiveEffort,
                 Format = new BetaJsonOutputFormat { Schema = SchedulePrompt.AnswerSchema(meet) },
             },
             // If a safety check ever declines the request, let the API retry it

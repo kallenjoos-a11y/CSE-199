@@ -102,6 +102,14 @@ export function checkScheduleFile(file) {
   return null
 }
 
+// What to tell the organizer while the reader works. People wait more
+// patiently when they can see something is happening and roughly how long.
+export function readingMessage(seconds) {
+  if (seconds < 15) return 'Reading your schedule. Most take 10 to 30 seconds.'
+  if (seconds < 45) return 'Still reading. Long schedules and messy photos take a bit longer.'
+  return 'Still working. The AI service is busy, so BeThere is trying again automatically.'
+}
+
 // The reader's answer, shaped like every other draft for the preview.
 export function draftFromReader(answer) {
   const draft = answer?.draft ?? {}

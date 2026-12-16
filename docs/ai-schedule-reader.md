@@ -134,9 +134,17 @@ ScheduleReader__Model=claude-sonnet-5-5
 ScheduleReader__Effort=medium
 ```
 
-Effort can be `low`, `medium`, `high` (the default here) or `xhigh`. More
-effort means more thinking tokens, so more cost and time, and usually better
-reading of messy photos.
+Effort is the thinking level: `low`, `medium` or `high` (Claude also takes
+`xhigh` and `max`). Claude defaults to `high`; Gemini defaults to `low`,
+which answers noticeably sooner. More thinking means more tokens and time,
+and usually better reading of messy photos. On your development machine:
+`dotnet user-secrets set "ScheduleReader:Effort" "medium"`.
+
+When Gemini answers "high demand" (503) or another brief server error, the
+reader waits and tries again up to three times (about 20 seconds in all)
+before showing "Gemini is very busy right now". The Claude SDK retries
+overloaded requests on its own as well. While it works, the Import tab shows
+a spinner, a timer and a message that changes the longer it takes.
 
 ## 5. Running it on your development machine
 

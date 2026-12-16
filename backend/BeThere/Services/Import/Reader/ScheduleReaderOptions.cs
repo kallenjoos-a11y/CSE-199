@@ -18,8 +18,13 @@ public class ScheduleReaderOptions
     /// <summary>The model. Empty means the provider's default (see DefaultModel).</summary>
     public string? Model { get; set; }
 
-    /// <summary>Claude only: how hard the model thinks (low, medium, high, xhigh or max).</summary>
-    public string Effort { get; set; } = "high";
+    /// <summary>
+    /// How hard the model thinks before answering. Claude: low, medium, high,
+    /// xhigh or max. Gemini: low, medium or high. Empty means the provider's
+    /// default (see DefaultEffort). Less thinking is faster and cheaper, and a
+    /// little less careful with messy photos.
+    /// </summary>
+    public string? Effort { get; set; }
 
     /// <summary>The longest answer allowed, in tokens. A big meet's draft fits well inside this.</summary>
     public int MaxTokens { get; set; } = 32000;
@@ -36,6 +41,12 @@ public class ScheduleReaderOptions
     public bool IsGemini => string.Equals(Provider, Gemini, StringComparison.OrdinalIgnoreCase);
 
     public string DefaultModel => IsGemini ? "gemini-3.8-flash" : "claude-opus-5-5";
+
+    /// <summary>Claude reads at "high"; Gemini at "low", for speed on the free tier.</summary>
+    public string DefaultEffort => IsGemini ? "low" : "high";
+
+    /// <summary>The thinking level actually used.</summary>
+    public string EffectiveEffort => string.IsNullOrWhiteSpace(Effort) ? DefaultEffort : Effort.Trim().ToLowerInvariant();
 
     /// <summary>The model actually used.</summary>
     public string EffectiveModel => string.IsNullOrWhiteSpace(Model) ? DefaultModel : Model;
